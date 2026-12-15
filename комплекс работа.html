@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Git + GitHub в VS Code без командной строки · Курс для начинающих</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #f9fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #1e293b;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.07), 0 10px 15px -6px rgba(0, 0, 0, 0.03);
+      padding: 2.5rem 2.8rem;
+      border: 1px solid #eef2f6;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 1.8rem 1.2rem;
+      }
+      body {
+        padding: 0.8rem;
+      }
+    }
+
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      margin-bottom: 0.3rem;
+      line-height: 1.2;
+    }
+
+    .subhead {
+      font-size: 1.15rem;
+      color: #475569;
+      margin-bottom: 2.5rem;
+      border-left: 5px solid #3b82f6;
+      padding: 1rem 1.5rem;
+      border-radius: 1rem;
+      background: linear-gradient(to right, #f8fafc, #ffffff);
+    }
+
+    h2 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 2.2rem 0 1rem;
+      color: #0b1e33;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 0.6rem;
+    }
+
+    h2:first-of-type {
+      margin-top: 0.5rem;
+    }
+
+    h3 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 1.8rem 0 0.9rem;
+      color: #1e293b;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e9eef3;
+      border-radius: 1.5rem;
+      padding: 1.5rem 1.8rem;
+      margin: 1.5rem 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+      transition: box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.03);
+      border-color: #cbd5e1;
+    }
+
+    ul, ol {
+      padding-left: 1.6rem;
+      margin-top: 0.6rem;
+      margin-bottom: 0.8rem;
+    }
+
+    li {
+      margin-bottom: 0.45rem;
+    }
+
+    p {
+      margin-bottom: 0.8rem;
+    }
+
+    code {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .tip {
+      background: #f0f9ff;
+      border-left: 6px solid #3b82f6;
+      padding: 1rem 1.5rem;
+      border-radius: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .team-note {
+      background: #fefce8;
+      border-left: 6px solid #eab308;
+      padding: 1rem 1.5rem;
+      border-radius: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .ai-note {
+      background: #f5f3ff;
+      border-left: 6px solid #8b5cf6;
+      padding: 1rem 1.5rem;
+      border-radius: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .kanban-board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .kanban-col {
+      flex: 1 1 180px;
+      background: #f1f5f9;
+      border-radius: 1.2rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid #e2e8f0;
+    }
+
+    .kanban-col h4 {
+      font-weight: 600;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #334155;
+      margin-bottom: 0.8rem;
+      text-align: center;
+      background: #ffffffb3;
+      padding: 0.3rem 0;
+      border-radius: 30px;
+    }
+
+    .kanban-card {
+      background: white;
+      border-radius: 0.9rem;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 0.6rem;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+      border: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+    }
+
+    .step-list {
+      list-style-type: none;
+      padding-left: 0;
+      counter-reset: step-counter;
+    }
+
+    .step-list li {
+      counter-increment: step-counter;
+      margin-bottom: 1rem;
+      padding-left: 2.5rem;
+      position: relative;
+    }
+
+    .step-list li::before {
+      content: counter(step-counter);
+      background: #3b82f6;
+      color: white;
+      font-weight: 600;
+      font-size: 0.8rem;
+      width: 1.6rem;
+      height: 1.6rem;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      left: 0;
+      top: 0.1rem;
+    }
+
+    .ui-path {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      padding: 0.6rem 1rem;
+      border-radius: 0.8rem;
+      font-size: 0.9rem;
+      margin: 0.6rem 0;
+      display: inline-block;
+    }
+
+    .ui-path strong {
+      color: #0f172a;
+    }
+
+    hr {
+      border: none;
+      border-top: 2px dashed #e2e8f0;
+      margin: 2rem 0;
+    }
+
+    .footer-note {
+      margin-top: 3rem;
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 1.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      padding: 0.2rem 0.7rem;
+      border-radius: 30px;
+      margin-left: 0.6rem;
+      vertical-align: middle;
+    }
+
+    .warning {
+      background: #fef2f2;
+      border-left: 6px solid #ef4444;
+      padding: 1rem 1.5rem;
+      border-radius: 1rem;
+      margin: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Git + GitHub в VS Code<br><span style="font-weight: 400; font-size: 1.7rem; color: #334155;">Только интерфейс, без команд и расширений</span></h1>
+    <div class="subhead">
+      ⚡ 8 модулей · 1 или 2 человека · от установки до AI-ассистента.<br>
+      Всё делаем через встроенный интерфейс VS Code: Source Control, кнопки на GitHub, вкладки Issues и Projects.
+    </div>
+
+    <!-- ========== МОДУЛЬ 1 ========== -->
+    <h2>📦 1. Подготовка без команд</h2>
+    <div class="card">
+      <p>Цель — установить инструменты и настроить Git так, чтобы <strong>не открывать терминал</strong>.</p>
+      <ul>
+        <li>Установите <strong>Git</strong> и <strong>VS Code</strong>.</li>
+        <li>Создайте аккаунт на GitHub.</li>
+        <li>Откройте VS Code → <strong>Source Control</strong> (иконка ветки слева или <code>Ctrl+Shift+G</code>). Если Git установлен, панель активна.</li>
+        <li>При первом коммите VS Code сам попросит имя и email — введите их во всплывающем окне.</li>
+        <li>Войдите в GitHub прямо из VS Code: нажмите на иконку профиля внизу слева → <strong>Sign in with GitHub</strong>. Это нужно, чтобы push и pull работали без ввода пароля.</li>
+      </ul>
+      <div class="tip">
+        💡 <strong>Совет:</strong> Никаких расширений устанавливать не нужно. Всё, что описано ниже, есть в стандартной сборке VS Code.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 2 ========== -->
+    <h2>🐣 2. Первый репозиторий через интерфейс</h2>
+    <div class="card">
+      <h3>Задание 2.1 — локальный репозиторий</h3>
+      <ol class="step-list">
+        <li>Создайте папку <code>my-first-project</code> и откройте её в VS Code (<strong>File → Open Folder</strong>).</li>
+        <li>В панели <strong>Source Control</strong> нажмите <strong>Initialize Repository</strong>. Это заменит <code>git init</code>.</li>
+        <li>Создайте файл <code>hello.py</code> с кодом <code>print("Hello, Git!")</code>.</li>
+        <li>Файл появится в Source Control в разделе <em>Changes</em>. Нажмите <strong>+</strong> рядом с ним (Stage Changes).</li>
+        <li>Введите сообщение коммита в поле сверху и нажмите галочку <strong>✓ Commit</strong>.</li>
+        <li>Чтобы увидеть историю, откройте вкладку <strong>Source Control → ... → View History</strong> (или кликните на иконку истории).</li>
+      </ol>
+      <h3>Задание 2.2 — публикация на GitHub</h3>
+      <ol class="step-list">
+        <li>В панели Source Control нажмите <strong>Publish Branch</strong>.</li>
+        <li>VS Code предложит выбрать: <strong>Publish to GitHub public repository</strong> или <strong>private</strong>. Выберите public.</li>
+        <li>После публикации внизу появится уведомление со ссылкой — откройте её и убедитесь, что репозиторий создан.</li>
+      </ol>
+      <div class="team-note">
+        👥 <strong>Если работаете вдвоём:</strong> владелец репозитория на GitHub заходит в <strong>Settings → Collaborators → Add people</strong> и приглашает напарника по username. Второй участник принимает приглашение и клонирует репозиторий через VS Code: <strong>Source Control → Clone Repository</strong> → вставить URL.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 3 ========== -->
+    <h2>🌿 3. Ветки и слияния — только кнопки</h2>
+    <div class="card">
+      <h3>Задание 3.1 — создать ветку и сделать PR</h3>
+      <ol class="step-list">
+        <li>В левом нижнем углу VS Code найдите название текущей ветки (<code>main</code>). Кликните по нему.</li>
+        <li>В появившемся меню выберите <strong>Create new branch</strong> и введите <code>feature/greeting</code>.</li>
+        <li>Измените <code>hello.py</code>: добавьте функцию <code>def greet(name): return f"Привет, {name}!"</code>.</li>
+        <li>В Source Control нажмите <strong>+</strong> (stage), введите сообщение и нажмите <strong>✓ Commit</strong>.</li>
+        <li>Нажмите <strong>Publish Branch</strong> — ветка уйдёт на GitHub.</li>
+        <li>Откройте репозиторий на GitHub в браузере. Появится баннер с кнопкой <strong>Compare & pull request</strong> — нажмите её.</li>
+        <li>Заполните описание PR и нажмите <strong>Create pull request</strong>.</li>
+        <li>Нажмите <strong>Merge pull request → Confirm merge</strong>.</li>
+        <li>В VS Code переключитесь на main: клик по имени ветки внизу → выберите <code>main</code>. Затем нажмите <strong>Sync Changes</strong> (или стрелку вниз в Source Control), чтобы подтянуть слияние.</li>
+      </ol>
+      <h3>Задание 3.2 — конфликт через интерфейс</h3>
+      <p>Создайте две ветки из main, измените одну и ту же строку в <code>hello.py</code> по-разному. Слейте первую ветку в main через VS code. VS Code покажет конфликт.</p>
+      <p>Откройте файл: над конфликтующими строками появятся кнопки <strong>Accept Current Change</strong> / <strong>Accept Incoming Change</strong> / <strong>Accept Both</strong>. Выберите нужный вариант, сохраните файл, сделайте коммит кнопкой <strong>✓</strong>.</p>
+      <div class="tip">
+        🛠 VS Code подсвечивает конфликты прямо в редакторе и не требует ручного редактирования маркеров — просто нажимайте кнопки.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 4 ========== -->
+    <h2>📋 4. GitHub Issues — ставим задачи в браузере</h2>
+    <div class="card">
+      <h3>Задание 4.1 — создаём issue</h3>
+      <ol class="step-list">
+        <li>На странице репозитория на GitHub перейдите во вкладку <strong>Issues</strong> → <strong>New issue</strong>.</li>
+        <li>Заголовок: «Добавить функцию goodbye() в hello.py».</li>
+        <li>В описании напишите критерии готовности: что делает функция, как проверить.</li>
+        <li>Справа назначьте <strong>Assignee</strong> (себя или напарника) и метку <code>enhancement</code>.</li>
+        <li>Нажмите <strong>Submit new issue</strong>.</li>
+      </ol>
+      <h3>Задание 4.2 — закрываем issue через PR</h3>
+      <p>В VS Code создайте ветку <code>issue-1/goodbye</code> (клик по ветке внизу → Create new branch). Добавьте функцию <code>goodbye()</code>, закоммитьте и опубликуйте ветку.</p>
+      <p>На GitHub создайте PR. В описании PR напишите <code>Closes #1</code>. После merge issue закроется автоматически.</p>
+      <div class="team-note">
+        👥 <strong>Парная работа:</strong> один создаёт issue, второй берёт в работу (комментарий «Беру в работу»), делает PR и просит ревью. Ревьюер одобряет PR кнопкой <strong>Review changes → Approve</strong>.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 5 ========== -->
+    <h2>📌 5. Kanban-доска в GitHub Projects</h2>
+    <div class="card">
+      <p>GitHub Projects — встроенный канбан, который связывает issues и PR.</p>
+      <h3>Задание 5.1 — настройка доски</h3>
+      <ol class="step-list">
+        <li>В репозитории на GitHub перейдите во вкладку <strong>Projects</strong> → <strong>New project</strong> → выберите шаблон <strong>Board</strong>.</li>
+        <li>Создайте колонки: <strong>To Do</strong>, <strong>In Progress</strong>, <strong>Review</strong>, <strong>Done</strong>.</li>
+        <li>Нажмите <strong>+ Add item</strong> в колонке To Do и выберите существующие issues из репозитория.</li>
+      </ol>
+      <h3>Задание 5.2 — имитация рабочего процесса</h3>
+      <div class="kanban-board">
+        <div class="kanban-col">
+          <h4>To Do</h4>
+          <div class="kanban-card">#2 Добавить документацию</div>
+          <div class="kanban-card">#3 Написать тесты</div>
+        </div>
+        <div class="kanban-col">
+          <h4>In Progress</h4>
+          <div class="kanban-card">#1 goodbye() — в работе</div>
+        </div>
+        <div class="kanban-col">
+          <h4>Review</h4>
+          <div class="kanban-card">PR #4 (ждёт ревью)</div>
+        </div>
+        <div class="kanban-col">
+          <h4>Done</h4>
+          <div class="kanban-card">Настройка репозитория</div>
+        </div>
+      </div>
+      <p>Карточки можно перетаскивать мышкой между колонками. При создании PR из issue карточка автоматически перемещается в Review (если включена автоматизация в настройках проекта).</p>
+      <div class="tip">
+        🎯 <strong>Правило:</strong> у каждого участника одновременно не более 1–2 задач в колонке «In Progress». Это помогает фокусироваться.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 6 ========== -->
+    <h2>🔀 6. Полный цикл: issue → ветка → PR → merge</h2>
+    <div class="card">
+      <p>Сыграйте в «полный цикл» всей командой (или самостоятельно), <strong>не открывая терминал</strong>:</p>
+      <ol class="step-list">
+        <li>Создайте issue на GitHub «Добавить счётчик символов в hello.py».</li>
+        <li>На доске Projects переместите issue в <strong>In Progress</strong> (перетащите карточку).</li>
+        <li>В VS Code создайте ветку <code>feature/char-counter</code> через клик по имени ветки внизу.</li>
+        <li>Напишите код: функцию, которая считает количество символов в строке.</li>
+        <li>Закоммитьте (✓), опубликуйте ветку (<strong>Publish Branch</strong>).</li>
+        <li>На GitHub создайте PR. В описании PR укажите <code>Closes #5</code> (номер вашего issue).</li>
+        <li>Перетащите карточку issue в <strong>Review</strong> на доске.</li>
+        <li>Второй участник оставляет комментарий-ревью в PR и нажимает <strong>Approve</strong>.</li>
+        <li>Нажмите <strong>Merge pull request</strong>. Карточка автоматически перейдёт в Done, issue закроется.</li>
+      </ol>
+      <div class="team-note">
+        👥 <strong>Роли:</strong> автор пишет код и создаёт PR; ревьюер проверяет код, оставляет комментарии, одобряет. В одиночку можно имитировать ревью, но лучше с партнёром.
+      </div>
+    </div>
+
+    <!-- ========== МОДУЛЬ 7 ========== -->
+    <h2>🤖 7. AI-инструменты в работе разработчика</h2>
+    <div class="ai-note">
+      🧠 <strong>Зачем:</strong> AI ускоряет рутину, помогает писать код, объяснять ошибки и генерировать тесты. Но важно проверять результат!
+    </div>
+    <div class="card">
+      <h3>Задание 7.1 — встроенный AI в VS Code (или веб-версия)</h3>
+      <p>В свежих версиях VS Code есть <strong>Copilot Chat</strong> (может требовать подписки). Если его нет — используйте <strong>ChatGPT</strong> или <strong>Codeium</strong> в браузере и копируйте код в VS Code вручную.</p>
+      <ol class="step-list">
+        <li>Создайте файл <code>ai_test.py</code>. Начните писать функцию <code>def calculate_average(numbers):</code> и подождите — Copilot (если включён) предложит автодополнение. Примите его клавишей <strong>Tab</strong>.</li>
+        <li>Проверьте, что функция работает: добавьте вызов и запустите (<strong>Run Python File</strong> — кнопка ▶ в правом верхнем углу).</li>
+        <li>Попросите AI сгенерировать docstring: напишите <code>"""</code> под функцией — AI предложит описание (если подключён Copilot).</li>
+      </ol>
+      <h3>Задание 7.2 — AI для объяснения кода и ошибок</h3>
+      <p>Скопируйте ошибку из панели <strong>Terminal</strong> в VS Code (например, <code>NameError: name 'x' is not defined</code>) и вставьте в ChatGPT / Copilot Chat с вопросом «Как исправить?». Сравните с официальной документацией Python.</p>
+      <h3>Задание 7.3 — AI для ревью и улучшения</h3>
+      <p>Возьмите свой PR (или фрагмент кода) и попросите AI: «Предложи улучшения для этого кода с точки зрения читаемости». Внесите изменения в новую ветку (создайте её через кнопку внизу), закоммитьте, создайте PR с пометкой «AI-assisted improvements».</p>
+      <div class="warning">
+        ⚠️ <strong>Важно:</strong> AI может ошибаться. Всегда запускайте код и проверяйте логику. Не используйте AI для генерации секретов (паролей, ключей).
+      </div>
+      <h3>Задание 7.4 — автоматизация с AI</h3>
+      <p>Попросите AI написать простой скрипт на Python, который, например, переименовывает файлы в папке. Создайте для него issue, ветку, PR — полный цикл с AI-помощником, всё через интерфейс.</p>
+    </div>
+
+    <!-- ========== МОДУЛЬ 8 ========== -->
+    <h2>🏁 8. Финальный проект (командный или соло)</h2>
+    <div class="card">
+      <p>Соберите всё вместе. Выберите мини-проект: калькулятор, todo-лист в консоли, игра «угадай число».</p>
+      <ul>
+        <li>Создайте репозиторий в VS Code (Initialize Repository → Publish Branch).</li>
+        <li>Настройте Kanban-доску на GitHub Projects.</li>
+        <li>Разбейте работу на 3–5 issues (например: «реализовать ввод», «добавить валидацию», «написать README»).</li>
+        <li>Работайте по циклу: issue → ветка → код (можно с AI) → PR → ревью → merge. Всё через интерфейс!</li>
+        <li>Используйте AI для генерации тестовых сценариев или документации.</li>
+        <li>В конце — релиз: на GitHub в разделе <strong>Releases</strong> нажмите <strong>Create a new release</strong>, укажите тег <code>v1.0</code> и описание.</li>
+      </ul>
+      <div class="team-note">
+        👥 <strong>Для двоих:</strong> распределите issues, но обязательно делайте ревью друг друга. Один может отвечать за Kanban и документацию, второй — за код, но с пересечением.
+      </div>
+    </div>
+
+    <!-- ========== ЧЕК-ЛИСТ ========== -->
+    <hr>
+    <h2>✅ Чек-лист навыков после курса</h2>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.5rem; margin: 1rem 0 2rem;">
+      <div>✔️ Initialize Repository / Commit / Publish Branch в VS Code</div>
+      <div>✔️ Создание веток через клик по имени ветки</div>
+      <div>✔️ Слияние и разрешение конфликтов кнопками в редакторе</div>
+      <div>✔️ Создание issue и связь с PR на GitHub</div>
+      <div>✔️ Работа с Kanban-доской в GitHub Projects</div>
+      <div>✔️ Полный цикл issue → PR → merge</div>
+      <div>✔️ Использование AI для генерации и объяснения кода</div>
+      <div>✔️ Командная работа (или имитация) с ролями</div>
+    </div>
+    <div class="footer-note">
+      Курс создан для тех, кто уже знает <code>print()</code> и <code>if</code> — и хочет освоить реальный рабочий процесс <strong>без терминала и расширений</strong>.<br>
+      Практикуйтесь, ошибайтесь, создавайте pull request’ы. Удачи! 🚀
+    </div>
+  </div>
+</body>
+</html>

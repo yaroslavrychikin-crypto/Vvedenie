@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Код-ревью для новичков — интерактивный гид</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --card2:#273449;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --accent:#38bdf8;
+    --green:#4ade80;
+    --red:#f87171;
+    --yellow:#fbbf24;
+    --purple:#c084fc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.7;
+  }
+  /* ПРОГРЕСС-БАР */
+  #progress-bar{
+    position:fixed;top:0;left:0;height:4px;width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--purple));
+    z-index:1000;transition:width .1s;
+  }
+  /* НАВИГАЦИЯ */
+  nav{
+    position:sticky;top:0;z-index:900;
+    background:rgba(15,23,42,.9);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid #334155;
+    padding:12px 20px;
+    display:flex;gap:16px;flex-wrap:wrap;align-items:center;
+  }
+  nav a{
+    color:var(--muted);text-decoration:none;font-size:14px;
+    padding:4px 10px;border-radius:8px;transition:.2s;
+  }
+  nav a:hover{color:var(--text);background:var(--card2)}
+  nav .logo{color:var(--accent);font-weight:700;margin-right:auto;font-size:16px}
+
+  /* КОНТЕЙНЕР */
+  .container{max-width:900px;margin:0 auto;padding:40px 20px 100px}
+
+  /* HERO */
+  .hero{
+    text-align:center;padding:70px 20px 50px;
+  }
+  .hero h1{
+    font-size:clamp(28px,5vw,46px);
+    background:linear-gradient(90deg,var(--accent),var(--purple));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    margin-bottom:16px;
+  }
+  .hero p{color:var(--muted);font-size:18px;max-width:600px;margin:0 auto}
+  .hero .badge{
+    display:inline-block;margin-top:20px;padding:8px 18px;
+    background:var(--card2);border:1px solid #334155;border-radius:100px;
+    font-size:14px;color:var(--accent);
+  }
+
+  /* СЕКЦИИ */
+  section{margin-bottom:70px;scroll-margin-top:70px}
+  h2{
+    font-size:clamp(22px,3.5vw,32px);margin-bottom:10px;
+    display:flex;align-items:center;gap:12px;
+  }
+  h2 .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:40px;height:40px;border-radius:12px;flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--purple));
+    color:#0f172a;font-weight:800;font-size:18px;
+  }
+  .lead{color:var(--muted);font-size:17px;margin-bottom:24px}
+
+  .card{
+    background:var(--card);
+    border:1px solid #334155;
+    border-radius:16px;
+    padding:24px;
+    margin-bottom:20px;
+    transition:.25s;
+  }
+  .card:hover{border-color:#475569;transform:translateY(-2px)}
+  .card h3{margin-bottom:10px;font-size:19px;color:var(--accent)}
+  .card p{color:#cbd5e1}
+
+  /* АНАЛОГИЯ */
+  .analogy{
+    background:linear-gradient(135deg,#1e293b,#273449);
+    border-left:4px solid var(--yellow);
+    border-radius:12px;padding:20px;margin:18px 0;
+  }
+  .analogy strong{color:var(--yellow)}
+
+  /* КОД */
+  .code{
+    background:#0b1120;border:1px solid #334155;border-radius:12px;
+    padding:16px;font-family:'Consolas','Courier New',monospace;
+    font-size:14px;overflow-x:auto;margin:14px 0;line-height:1.6;
+  }
+  .code .ln{color:#475569;user-select:none;margin-right:14px}
+  .kw{color:#c084fc}   /* ключевые слова */
+  .fn{color:#38bdf8}   /* функции */
+  .str{color:#4ade80}  /* строки */
+  .num{color:#fbbf24}  /* числа */
+  .com{color:#64748b;font-style:italic} /* комментарии */
+  .bad{background:rgba(248,113,113,.15)}
+  .good{background:rgba(74,222,128,.15)}
+
+  /* СПИСКИ */
+  ul.clean{list-style:none;margin:14px 0}
+  ul.clean li{
+    padding:8px 0 8px 30px;position:relative;color:#cbd5e1;
+  }
+  ul.clean li::before{
+    content:"✓";position:absolute;left:0;color:var(--green);font-weight:800;
+  }
+  ul.cross li::before{content:"✗";color:var(--red)}
+
+  /* ИНТЕРАКТИВ: СИМУЛЯТОР РЕВЬЮ */
+  .sim{background:var(--card);border:1px solid #334155;border-radius:16px;padding:24px;margin-top:16px}
+  .sim-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+  .sim-header h3{color:var(--accent);font-size:18px}
+  .sim-score{background:var(--card2);padding:6px 14px;border-radius:100px;font-size:14px;border:1px solid #334155}
+  .diff-line{
+    display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;
+    padding:12px;border-radius:10px;background:var(--card2);
+    border:1px solid #334155;transition:.2s;
+  }
+  .diff-line:hover{border-color:#475569}
+  .diff-line .code-mini{font-family:'Consolas',monospace;font-size:13px;flex:1;white-space:pre-wrap;word-break:break-word}
+  .btn-group{display:flex;gap:8px;flex-shrink:0}
+  .btn{
+    border:none;border-radius:8px;padding:8px 14px;cursor:pointer;
+    font-size:13px;font-weight:600;transition:.2s;font-family:inherit;
+  }
+  .btn-good{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.4)}
+  .btn-good:hover{background:rgba(74,222,128,.3)}
+  .btn-bad{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.4)}
+  .btn-bad:hover{background:rgba(248,113,113,.3)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .feedback{margin-top:12px;padding:14px;border-radius:10px;font-size:14px;display:none}
+  .feedback.show{display:block}
+  .feedback.ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4)}
+  .feedback.no{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4)}
+  .sim-result{text-align:center;padding:20px;display:none}
+  .sim-result.show{display:block}
+  .sim-result .big{font-size:42px;font-weight:800;color:var(--accent);margin:10px 0}
+  .restart{background:var(--accent);color:#0f172a;border:none;padding:10px 24px;border-radius:10px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:14px}
+
+  /* КВИЗ */
+  .quiz{background:var(--card);border:1px solid #334155;border-radius:16px;padding:24px;margin-top:16px}
+  .q{margin-bottom:22px}
+  .q p{font-weight:600;margin-bottom:12px;color:var(--text)}
+  .opt{
+    display:block;width:100%;text-align:left;background:var(--card2);
+    border:1px solid #334155;border-radius:10px;padding:12px 16px;
+    color:var(--text);cursor:pointer;font-size:14px;margin-bottom:8px;
+    transition:.2s;font-family:inherit;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent);background:#2d3d52}
+  .opt.correct{background:rgba(74,222,128,.18);border-color:var(--green)}
+  .opt.wrong{background:rgba(248,113,113,.18);border-color:var(--red)}
+  .opt:disabled{cursor:default}
+
+  /* АККОРДЕОН */
+  .acc{background:var(--card);border:1px solid #334155;border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .acc-head{
+    padding:18px 20px;cursor:pointer;display:flex;justify-content:space-between;
+    align-items:center;font-weight:600;transition:.2s;
+  }
+  .acc-head:hover{background:var(--card2)}
+  .acc-head .arrow{transition:.3s;color:var(--accent)}
+  .acc.open .acc-head .arrow{transform:rotate(180deg)}
+  .acc-body{max-height:0;overflow:hidden;transition:max-height .35s ease;padding:0 20px}
+  .acc.open .acc-body{max-height:600px;padding:0 20px 20px}
+  .acc-body p{color:#cbd5e1;margin-bottom:10px}
+
+  /* ФУТЕР */
+  footer{
+    text-align:center;padding:40px 20px;border-top:1px solid #1e293b;
+    color:var(--muted);font-size:14px;
+  }
+  footer a{color:var(--accent);text-decoration:none}
+
+  .tag{
+    display:inline-block;background:var(--card2);border:1px solid #334155;
+    padding:3px 10px;border-radius:100px;font-size:12px;color:var(--muted);
+    margin:2px;
+  }
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<nav>
+  <span class="logo">📘 CodeReview Guide</span>
+  <a href="#what">Что это</a>
+  <a href="#why">Зачем</a>
+  <a href="#how">Как</a>
+  <a href="#simulator">Симулятор</a>
+  <a href="#quiz">Квиз</a>
+  <a href="#faq">Вопросы</a>
+</nav>
+
+<header class="hero">
+  <h1>Код-ревью от А до Я</h1>
+  <p>Полный интерактивный гид для тех, кто ещё не знает ни одного языка программирования. Объясняем на пальцах — без сложных терминов.</p>
+  <span class="badge">⏱️ 10 минут · без опыта · с практикой</span>
+</header>
+
+<div class="container">
+
+<!-- 1. ЧТО ЭТО -->
+<section id="what">
+  <h2><span class="num">1</span> Что такое код-ревью?</h2>
+  <p class="lead">Если совсем просто — это <strong>проверка чужой работы перед тем, как она попадёт в общий проект</strong>.</p>
+
+  <div class="analogy">
+    <strong>Аналогия из жизни.</strong> Представьте, что вы с друзьями пишете большую книгу. Каждый пишет свою главу. Прежде чем глава попадёт в общий черновик, кто-то из друзей её читает: «Тут опечатка», «Этот герой внезапно исчез», «А можно понятнее?». Вот это и есть код-ревью — только вместо глав код, а вместо друзей — программисты.
+  </div>
+
+  <div class="card">
+    <h3>Из чего состоит</h3>
+    <p>Программист написал новый кусочек кода (или исправил ошибку). Он отправляет его коллеге на проверку. Коллега читает, оставляет комментарии, задаёт вопросы. Автор отвечает, что-то исправляет. Когда все довольны — код «вливается» в основной проект.</p>
+  </div>
+
+  <div class="card">
+    <h3>Важно понять сразу</h3>
+    <ul class="clean">
+      <li>Ревью — это <strong>не экзамен</strong> и не поиск виноватых.</li>
+      <li>Ревью — это <strong>совместная работа</strong>: два человека делают код лучше.</li>
+      <li>Цель — <strong>качество и безопасность</strong>, а не «поймать на ошибке».</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2. ЗАЧЕМ -->
+<section id="why">
+  <h2><span class="num">2</span> Зачем это нужно?</h2>
+  <p class="lead">Пять причин, понятных даже без знания языков.</p>
+
+  <div class="card">
+    <h3>1. Ловим ошибки до того, как они сломают всё</h3>
+    <p>Одна опечатка в коде может «уронить» целый сайт. Лучше заметить её на столе у коллеги, чем когда сайтом пользуются миллионы.</p>
+  </div>
+  <div class="card">
+    <h3>2. Код становится понятным другим</h3>
+    <p>Код читают в 10 раз чаще, чем пишут. Если коллега не понял — значит, потом не поймёте и вы сами через месяц.</p>
+  </div>
+  <div class="card">
+    <h3>3. Учимся друг у друга</h3>
+    <p>Новичок подсматривает хорошие приёмы у опытного, опытный — свежие идеи у новичка. Все растут.</p>
+  </div>
+  <div class="card">
+    <h3>4. Защищаемся от дыр в безопасности</h3>
+    <p>Злоумышленники ищут слабые места. Ревьюер — второй «глаз», который замечает подозрительное.</p>
+  </div>
+  <div class="card">
+    <h3>5. Общие правила и стандарты</h3>
+    <p>Команда договаривается, как называть переменные, как оформлять код. Ревью помогает этим правилам соблюдаться.</p>
+  </div>
+</section>
+
+<!-- 3. КАК -->
+<section id="how">
+  <h2><span class="num">3</span> Как это происходит по шагам</h2>
+  <p class="lead">Типичный сценарий — от идеи до «вливания» в проект.</p>
+
+  <div class="card">
+    <h3>Шаг 1. Автор пишет код</h3>
+    <p>Разработчик создаёт новую функцию или правит старую. Затем оформляет «заявку на изменения» (по-английски pull request или merge request — можно просто «PR»).</p>
+  </div>
+  <div class="card">
+    <h3>Шаг 2. Автор описывает, что сделал</h3>
+    <p>В описании заявки пишет: «Добавил кнопку “Войти”, проверку пароля, обработку ошибок». Это экономит время ревьюеру.</p>
+  </div>
+  <div class="card">
+    <h3>Шаг 3. Ревьюер читает код</h3>
+    <p>Смотрит на изменения, задаёт вопросы, оставляет комментарии прямо у строк кода. Что-то хвалит, что-то просит исправить.</p>
+  </div>
+  <div class="card">
+    <h3>Шаг 4. Автор отвечает и правит</h3>
+    <p>Исправляет замечания, объясняет спорные места, спорит вежливо, если считает замечание неверным.</p>
+  </div>
+  <div class="card">
+    <h3>Шаг 5. Плюс-минус-плюс</h3>
+    <p>Когда всё решено — ревьюер ставит «одобрено» (approve). Изменения попадают в общий проект. Ура!</p>
+  </div>
+
+  <div class="analogy">
+    <strong>Аналогия:</strong> это как сдать реферат научному руководителю. Он читает, черкает на полях, вы правите и приносите снова. В итоге получается хорошая работа, и вы понимаете тему глубже.
+  </div>
+</section>
+
+<!-- 4. СИМУЛЯТОР -->
+<section id="simulator">
+  <h2><span class="num">4</span> Попробуйте себя в роли ревьюера</h2>
+  <p class="lead">Перед вами 6 кусочков кода. Для каждого решите: <strong>это нужно отправить на доработку или можно принять?</strong> Никаких знаний языка не требуется — смотрите на смысл.</p>
+
+  <div class="sim">
+    <div class="sim-header">
+      <h3>💻 Симулятор ревью</h3>
+      <span class="sim-score" id="score">Счёт: 0 / 0</span>
+    </div>
+    <div id="simBody"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="sim-result" id="simResult">
+      <p>Ваш результат:</p>
+      <div class="big" id="finalScore">0/6</div>
+      <p id="finalMsg"></p>
+      <button class="restart" onclick="startSim()">🔄 Пройти заново</button>
+    </div>
+  </div>
+</section>
+
+<!-- 5. КВИЗ -->
+<section id="quiz">
+  <h2><span class="num">5</span> Проверка знаний</h2>
+  <p class="lead">Три вопроса по теории. Выберите один вариант — и сразу узнаете, правы ли вы.</p>
+
+  <div class="quiz" id="quizBox">
+    <!-- вопросы генерируются JS -->
+  </div>
+</section>
+
+<!-- 6. ВОПРОСЫ -->
+<section id="faq">
+  <h2><span class="num">6</span> Частые вопросы новичка</h2>
+
+  <div class="acc">
+    <div class="acc-head">Меня раскритикуют, если я напишу плохой код? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Хорошие команды критикуют <strong>код, а не человека</strong>. Комментарий вроде «эта функция слишком длинная, давай разобьём» — это забота о проекте, а не оценка вас. Если ревьюер переходит на личности — это проблема команды, а не ваша.</p>
+    </div>
+  </div>
+
+  <div class="acc">
+    <div class="acc-head">Что если я не согласен с замечанием? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Спорить можно и нужно — вежливо и по делу. Скажите: «Я сделал так, потому что…; что скажешь?» Если аргументы убедительны, ревьюер согласится. Если нет — примите правку. Цель — лучший результат, а не победа в споре.</p>
+    </div>
+  </div>
+
+  <div class="acc">
+    <div class="acc-head">Ревью делает только начальник? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Нет. В нормальных командах ревью делают <strong>равные по должности коллеги</strong>. Новичок может ревьюить код другого новичка — это отличная практика. Эксперт нужен лишь для сложных мест.</p>
+    </div>
+  </div>
+
+  <div class="acc">
+    <div class="acc-head">Сколько времени это занимает? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Небольшие изменения — 10–30 минут. Большие — дольше, поэтому опытные команды дробят задачи на маленькие кусочки: и ревьюеру легче, и ошибок меньше.</p>
+    </div>
+  </div>
+
+  <div class="acc">
+    <div class="acc-head">А нужно ли знать язык, чтобы делать ревью? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Для настоящего ревью — да, хотя бы базово. Но многие вещи видны и без знания синтаксиса: понятные названия, понятное описание, нет ли лишнего мусора, нет ли подозрительных вещей (например, пароля в открытом виде). Этот сайт — первая ступенька.</p>
+    </div>
+  </div>
+
+  <div class="acc">
+    <div class="acc-head">Как выглядит хороший комментарий? <span class="arrow">▾</span></div>
+    <div class="acc-body">
+      <p>Хороший комментарий <strong>объясняет «почему» и предлагает направление</strong>, а не просто «тут плохо». Например: «Эта функция обрабатывает и валидацию, и отправку — давай разделим, так будет проще тестировать». Плюс уважительный тон и конкретика.</p>
+    </div>
+  </div>
+</section>
+
+</div><!-- /container -->
+
+<footer>
+  <p>📘 Интерактивный гид по код-ревью для новичков.</p>
+  <p style="margin-top:8px">Сделано с заботой о тех, кто только начинает. Учитесь, ошибайтесь, улучшайте.</p>
+</footer>
+
+<script>
+/* ============ ПРОГРЕСС-БАР ============ */
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+  document.getElementById('progress-bar').style.width = scrolled + '%';
+});
+
+/* ============ АККОРДЕОН ============ */
+document.querySelectorAll('.acc-head').forEach(head => {
+  head.addEventListener('click', () => {
+    head.parentElement.classList.toggle('open');
+  });
+});
+
+/* ============ СИМУЛЯТОР РЕВЬЮ ============ */
+const scenarios = [
+  {
+    code: `function getSum(a, b) {\n  return a + b;\n}`,
+    hint: "Простая, понятная функция сложения. Имя ясное, делает ровно одну вещь.",
+    good: true,
+    okMsg: "Верно! Это чистый и понятный код — можно принять.",
+    noMsg: "Не совсем. Функция короткая, имя понятное, делает одну вещь. Такой код как раз хорошо принимать."
+  },
+  {
+    code: `function calc(a, b) {\n  let x = a * 2;\n  let y = b + 10;\n  let z = x - y;\n  if (z > 0) { return z; } \n  return 0;\n}`,
+    hint: "Имена a, b, x, y, z ничего не говорят. Что такое calc? Зачем умножать на 2?",
+    good: false,
+    okMsg: "Верно! Имена непонятные — отправляем на доработку с просьбой переименовать.",
+    noMsg: "Присмотритесь: a, b, x, y, z и calc ничего не объясняют. Читателю придётся гадать. Это повод для комментария."
+  },
+  {
+    code: `// проверка возраста\nif (age >= 18) {\n  allow();\n} else {\n  deny();\n}`,
+    hint: "Понятно, что происходит: есть комментарий, имена age/allow/deny ясные.",
+    good: true,
+    okMsg: "Верно! Код читается легко, есть пояснение — можно принимать.",
+    noMsg: "На самом деле тут всё хорошо: имя age понятное, логика простая, даже комментарий есть."
+  },
+  {
+    code: `let password = "qwerty123";\nconsole.log("Пароль: " + password);`,
+    hint: "Пароль в открытом виде попадает в логи. Это опасная утечка.",
+    good: false,
+    okMsg: "Верно! Пароли нельзя хранить и выводить в открытом виде — это серьёзная проблема безопасности.",
+    noMsg: "Это опасно: пароль в открытом виде уходит в лог. Такое точно нельзя принимать — нужно исправлять."
+  },
+  {
+    code: `function sendEmail(to, subject, body) {\n  // TODO: реальная отправка\n  return true;\n}`,
+    hint: "Функция-заглушка с TODO. В учебном проекте — ок, в реальном — нет.",
+    good: false,
+    okMsg: "Верно! В боевом коде «TODO: реальная отправка» означает, что письма не отправляются. Нужен вопрос автору.",
+    noMsg: "Функция только делает вид, что отправляет письмо: внутри TODO и всегда return true. Это повод уточнить у автора."
+  },
+  {
+    code: `// Возвращает true, если пользователь активен\nfunction isActive(user) {\n  return user.status === "active";\n}`,
+    hint: "Имя ясное, логика одна, комментарий поясняет.",
+    good: true,
+    okMsg: "Верно! Понятное имя, простая логика, комментарий. Отличный код.",
+    noMsg: "Тут всё в порядке: isActive говорит само за себя, логика простая. Такой код принимают."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = 0;
+
+function startSim() {
+  current = 0;
+  score = 0;
+  answered = 0;
+  document.getElementById('simResult').classList.remove('show');
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').style.display = 'none';
+  renderScenario();
+  updateScore();
+}
+
+function updateScore() {
+  document.getElementById('score').textContent = `Счёт: ${score} / ${answered}`;
+}
+
+function renderScenario() {
+  const body = document.getElementById('simBody');
+  if (current >= scenarios.length) {
+    showResult();
+    return;
+  }
+  const s = scenarios[current];
+  body.innerHTML = `
+    <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Сценарий ${current + 1} из ${scenarios.length}</p>
+    <div class="code">${s.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>
+    <div class="btn-group" style="margin-top:10px">
+      <button class="btn btn-good" onclick="answer(true)">✅ Принять</button>
+      <button class="btn btn-bad" onclick="answer(false)">🔁 На доработку</button>
+    </div>
+    <p style="color:#64748b;font-size:12px;margin-top:10px">💡 Подсказка появится после ответа</p>
+  `;
+}
+
+function answer(userChoice) {
+  const s = scenarios[current];
+  const fb = document.getElementById('feedback');
+  const correct = (userChoice === s.good);
+  if (correct) score++;
+  answered++;
+
+  fb.style.display = 'block';
+  fb.className = 'feedback show ' + (correct ? 'ok' : 'no');
+  fb.innerHTML = `<strong>${correct ? '✅ Верно!' : '❌ Не совсем.'}</strong><br>${correct ? s.okMsg : s.noMsg}<br><span style="color:#94a3b8;font-size:13px">💡 ${s.hint}</span>`;
+
+  // блокируем кнопки
+  document.querySelectorAll('#simBody .btn').forEach(b => b.disabled = true);
+  updateScore();
+
+  // кнопка "дальше"
+  const next = document.createElement('button');
+  next.className = 'btn';
+  next.style.cssText = 'background:var(--accent);color:#0f172a;margin-top:10px';
+  next.textContent = current < scenarios.length - 1 ? 'Следующий сценарий →' : 'Показать результат →';
+  next.onclick = () => { current++; fb.style.display = 'none'; renderScenario(); };
+  document.getElementById('simBody').appendChild(next);
+}
+
+function showResult() {
+  document.getElementById('simBody').innerHTML = '';
+  const res = document.getElementById('simResult');
+  res.classList.add('show');
+  document.getElementById('finalScore').textContent = `${score}/${scenarios.length}`;
+  let msg = '';
+  if (score === scenarios.length) msg = '🏆 Идеально! У вас отличное чутьё на код.';
+  else if (score >= 4) msg = '👍 Хороший результат! Основные принципы вы уловили.';
+  else if (score >= 2) msg = '🙂 Неплохо для начала. Перечитайте раздел «Зачем это нужно».';
+  else msg = '📚 Ничего страшного! Вернитесь к теории и попробуйте снова.';
+  document.getElementById('finalMsg').textContent = msg;
+}
+
+/* ============ КВИЗ ============ */
+const quizQuestions = [
+  {
+    q: "Что такое код-ревью простыми словами?",
+    options: [
+      "Проверка чужого кода перед добавлением в проект",
+      "Соревнование, кто напишет код быстрее",
+      "Автоматический тест, который ищет ошибки",
+      "Собрание, где ругают программистов"
+    ],
+    correct: 0
+  },
+  {
+    q: "Какая главная цель код-ревью?",
+    options: [
+      "Найти виноватого",
+      "Сделать код лучше и безопаснее",
+      "Показать, кто здесь главный",
+      "Замедлить работу команды"
+    ],
+    correct: 1
+  },
+  {
+    q: "Что делать, если вы не согласны с замечанием ревьюера?",
+    options: [
+      "Молча сделать по-своему",
+      "Написать грубый ответ",
+      "Вежливо объяснить свою точку зрения и спросить мнение",
+      "Пожаловаться начальнику"
+    ],
+    correct: 2
+  }
+];
+
+function renderQuiz() {
+  const box = document.getElementById('quizBox');
+  box.innerHTML = quizQuestions.map((item, qi) => `
+    <div class="q">
+      <p>${qi + 1}. ${item.q}</p>
+      ${item.options.map((opt, oi) => `
+        <button class="opt" data-q="${qi}" data-o="${oi}" onclick="answerQuiz(${qi}, ${oi}, this)">
+          ${opt}
+        </button>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function answerQuiz(qi, oi, btn) {
+  const qBox = btn.parentElement;
+  if (qBox.dataset.answered) return;
+  qBox.dataset.answered = "1";
+  const correct = quizQuestions[qi].correct;
+
+  // подсветка
+  qBox.querySelectorAll('.opt').forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === correct) b.classList.add('correct');
+    if (idx === oi && oi !== correct) b.classList.add('wrong');
+  });
+
+  if (oi !== correct) {
+    const note = document.createElement('p');
+    note.style.cssText = 'font-size:13px;color:#94a3b8;margin-top:6px';
+    note.textContent = '💡 Правильный ответ подсвечен зелёным.';
+    qBox.appendChild(note);
+  }
+}
+
+/* ============ ЗАПУСК ============ */
+startSim();
+renderQuiz();
+</script>
+</body>
+</html>

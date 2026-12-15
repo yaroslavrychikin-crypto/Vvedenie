@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Практикум: Kanban в GitHub с нуля</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#21262d; --border:#30363d;
+    --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --accent2:#79c0ff;
+    --green:#3fb950; --yellow:#d29922; --red:#f85149; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.65;
+  }
+  header{
+    background:linear-gradient(135deg,#1f2937,#0d419d);
+    padding:48px 24px 36px; text-align:center; border-bottom:1px solid var(--border);
+  }
+  header h1{margin:0 0 10px; font-size:2.1rem}
+  header p{margin:0; color:#c9d1d9; font-size:1.05rem}
+  .meta{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:20px}
+  .meta span{
+    background:rgba(255,255,255,.1); padding:6px 16px; border-radius:20px;
+    font-size:.88rem; border:1px solid rgba(255,255,255,.15);
+  }
+  nav{
+    position:sticky; top:0; z-index:20; background:var(--panel);
+    border-bottom:1px solid var(--border); padding:10px 16px;
+    display:flex; gap:6px; flex-wrap:wrap; justify-content:center;
+  }
+  nav a{
+    color:var(--muted); text-decoration:none; padding:6px 12px;
+    border-radius:6px; font-size:.85rem; transition:.2s; white-space:nowrap;
+  }
+  nav a:hover{background:var(--panel2); color:var(--accent)}
+  main{max-width:1000px; margin:0 auto; padding:28px 20px}
+  section{
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; padding:26px; margin-bottom:24px;
+  }
+  h2{margin-top:0; color:var(--accent); font-size:1.4rem; display:flex; align-items:center; gap:10px}
+  h2 .step{
+    background:var(--accent); color:#0d1117; width:34px; height:34px;
+    border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+    font-size:1rem; font-weight:700; flex-shrink:0;
+  }
+  h3{color:var(--accent2); font-size:1.05rem; margin:22px 0 8px}
+  .time{
+    display:inline-block; background:var(--panel2); color:var(--yellow);
+    padding:3px 12px; border-radius:14px; font-size:.8rem;
+    margin-left:auto; border:1px solid var(--border); white-space:nowrap;
+  }
+  .stepnum{
+    display:inline-block; background:var(--panel2); color:var(--accent2);
+    padding:1px 9px; border-radius:6px; font-size:.82rem; font-weight:600;
+    margin-right:6px; border:1px solid var(--border);
+  }
+  table{width:100%; border-collapse:collapse; margin:16px 0; font-size:.92rem}
+  th,td{border:1px solid var(--border); padding:10px 12px; text-align:left; vertical-align:top}
+  th{background:var(--panel2); color:var(--accent)}
+  tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  .callout{
+    border-left:4px solid var(--accent); background:rgba(88,166,255,.08);
+    padding:12px 16px; border-radius:0 8px 8px 0; margin:16px 0; font-size:.94rem;
+  }
+  .callout.tip{border-color:var(--green); background:rgba(63,185,80,.08)}
+  .callout.warn{border-color:var(--yellow); background:rgba(210,153,34,.08)}
+  .callout.key{border-color:var(--purple); background:rgba(188,140,255,.08)}
+  code{
+    background:#0b1220; padding:2px 7px; border-radius:5px;
+    color:var(--accent2); font-size:.88em; font-family:'Consolas',monospace;
+  }
+  pre{
+    background:#0b1220; border:1px solid var(--border); border-radius:8px;
+    padding:16px; overflow-x:auto; font-size:.85rem; line-height:1.5;
+    font-family:'Consolas',monospace; color:#c9d1d9;
+  }
+  pre code{background:none; padding:0; color:inherit}
+  .board{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0;
+  }
+  .col{
+    background:var(--panel2); border-radius:10px; padding:12px; min-height:130px;
+    border-top:3px solid var(--accent);
+  }
+  .col h4{margin:0 0 10px; font-size:.9rem; color:var(--accent); text-align:center}
+  .col .card{
+    background:#0d1117; border:1px solid var(--border); border-radius:7px;
+    padding:8px 10px; font-size:.82rem; margin-bottom:8px;
+  }
+  .card .tag{font-size:.68rem; padding:1px 6px; border-radius:5px; background:var(--panel); color:var(--muted); margin-top:4px; display:inline-block}
+  .tag.p0{color:var(--red)} .tag.p1{color:var(--yellow)} .tag.p2{color:var(--accent)}
+  .col.review{border-top-color:var(--purple)}
+  .col.done{border-top-color:var(--green)}
+  .wip{
+    font-size:.7rem; color:var(--yellow); text-align:center; margin-top:6px;
+    padding-top:6px; border-top:1px dashed var(--border);
+  }
+  .checklist{list-style:none; padding-left:0; margin:12px 0}
+  .checklist li{padding:5px 0 5px 30px; position:relative}
+  .checklist li::before{content:"☐"; position:absolute; left:0; color:var(--accent); font-size:1.1em}
+  .criteria td:last-child{text-align:center; font-size:1.1rem; color:var(--accent)}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .pill{display:inline-block; padding:2px 10px; border-radius:12px; font-size:.78rem; margin:2px}
+  .pill.a{background:rgba(248,81,73,.15); color:var(--red)}
+  .pill.b{background:rgba(210,153,34,.15); color:var(--yellow)}
+  .pill.c{background:rgba(88,166,255,.15); color:var(--accent)}
+  .progress{
+    position:fixed; bottom:0; left:0; height:4px; background:var(--accent);
+    width:0; z-index:50; transition:width .1s;
+  }
+  footer{text-align:center; padding:36px 20px; color:var(--muted); font-size:.88rem; border-top:1px solid var(--border)}
+  @media(max-width:760px){
+    .board{grid-template-columns:1fr 1fr}
+    .grid2{grid-template-columns:1fr}
+    header h1{font-size:1.5rem}
+    h2{flex-wrap:wrap}
+    .time{margin-left:44px}
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header>
+  <h1>🛠 Практикум: Kanban в GitHub с нуля</h1>
+  <p>Создайте полноценную Kanban-доску в GitHub Projects</p>
+  <div class="meta">
+    <span>👤 Индивидуальная работа</span>
+    <span>🧰 GitHub Projects + Issues</span>
+    <span>🎯 7 этапов</span>
+  </div>
+</header>
+
+<nav>
+  <a href="#goal">Цель</a>
+  <a href="#s1">1. Репозиторий</a>
+  <a href="#s2">2. Доска</a>
+  <a href="#s3">3. Priority & Owner</a>
+  <a href="#s4">4. Декомпозиция</a>
+  <a href="#s5">5. Зависимости</a>
+  <a href="#s6">6. DoD</a>
+  <a href="#s7">7. WIP-limit</a>
+  <a href="#check">Оценка</a>
+</nav>
+
+<main>
+
+<!-- ЦЕЛЬ -->
+<section id="goal">
+  <h2> Цель задания</h2>
+  <p>Вы создадите с нуля полноценную Kanban-систему в GitHub: от пустого репозитория до работающей доски с приоритетами, декомпозицией, зависимостями и Definition of Done. Всё делаете сами — никаких готовых шаблонов.</p>
+  <div class="callout key">
+    <b>Что в итоге должно получиться:</b> доска с колонками <code>To do → In progress → Review → Done</code>, настроенными полями <b>Priority</b> и <b>Owner</b>, одной декомпозированной задачей, минимум двумя зависимостями, шаблоном Issue с DoD и зафиксированным WIP-лимитом.
+  </div>
+</section>
+
+<!-- ЭТАП 1 -->
+<section id="s1">
+  <h2><span class="step">1</span> Репозиторий и Issues </h2>
+
+  <p><span class="stepnum">1.1</span> Создайте новый репозиторий на GitHub с названием <code>kanban-practice</code>. Поставьте галочку <b>Add a README file</b>.</p>
+
+  <p><span class="stepnum">1.2</span> Перейдите в <b>Settings</b> → раздел <b>Features</b> → убедитесь, что <b>Issues</b> включены. Если нет — включите.</p>
+
+  <p><span class="stepnum">1.3</span> Перейдите на вкладку <b>Issues</b> и создайте первые задачи. Нужно <b>минимум 6 Issues</b>. Используйте реальные задачи для учебного проекта или правдоподобные примеры:</p>
+  <ul>
+    <li>Добавить страницу логина</li>
+    <li>Написать тесты для API</li>
+    <li>Обновить README</li>
+    <li>Исправить баг с валидацией формы</li>
+    <li>Настроить CI</li>
+    <li>Добавить обработку ошибок</li>
+  </ul>
+
+  <div class="callout tip">
+    💡 <b>Совет:</b> создавайте задачи с понятными названиями — они станут карточками на доске.
+  </div>
+</section>
+
+<!-- ЭТАП 2 -->
+<section id="s2">
+  <h2><span class="step">2</span> Создание Kanban-доски </h2>
+
+  <p><span class="stepnum">2.1</span> Перейдите на вкладку <b>Projects</b> в репозитории (или в профиле). Нажмите <b>New project</b>.</p>
+
+  <p><span class="stepnum">2.2</span> Выберите шаблон <b>Board</b> — это и есть Kanban-стиль.</p>
+
+  <p><span class="stepnum">2.3</span> Назовите проект <code>Моя Kanban-доска</code> и нажмите <b>Create</b>.</p>
+
+  <p><span class="stepnum">2.4</span> Настройте колонки. По умолчанию GitHub создаёт Todo / In Progress / Done. Добавьте колонку <b>Review</b> между In Progress и Done (через <b>⋯</b> в заголовке колонки → <b>New column</b>).</p>
+
+  <p><span class="stepnum">2.5</span> Добавьте все созданные Issues на доску: <b>+ Add item</b> в колонке To do → выберите каждую задачу.</p>
+
+  <p>Итоговая схема доски:</p>
+  <div class="board">
+    <div class="col">
+      <h4>To do</h4>
+      <div class="card">Добавить логин <div><span class="tag p0">P0</span></div></div>
+      <div class="card">Настроить CI <div><span class="tag p1">P1</span></div></div>
+      <div class="card">Обновить README <div><span class="tag p2">P2</span></div></div>
+    </div>
+    <div class="col" style="border-top-color:var(--yellow)">
+      <h4>In progress</h4>
+      <div class="card">Тесты для API <div><span class="tag p1">P1</span></div></div>
+      <div class="wip">WIP-limit: 3</div>
+    </div>
+    <div class="col review">
+      <h4>Review</h4>
+      <div class="card">Валидация формы <div><span class="tag p1">P1</span></div></div>
+    </div>
+    <div class="col done">
+      <h4>Done</h4>
+      <div class="card">✅ Обработка ошибок</div>
+    </div>
+  </div>
+</section>
+
+<!-- ЭТАП 3 -->
+<section id="s3">
+  <h2><span class="step">3</span> Поля Priority и Owner</h2>
+
+  <p><span class="stepnum">3.1</span> В проекте нажмите <b>⋯</b> в правом верхнем углу → <b>Settings</b> → <b>Custom fields</b> (или <b>+ New field</b> в табличном виде).</p>
+
+  <p><span class="stepnum">3.2</span> Создайте поле <b>Priority</b>:</p>
+  <ul>
+    <li>Тип: <b>Single select</b></li>
+    <li>Опции: <span class="pill a">P0</span> <span class="pill b">P1</span> <span class="pill c">P2</span></li>
+  </ul>
+
+  <p><span class="stepnum">3.3</span> Вернитесь к доске. На каждой карточке назначьте приоритет:</p>
+  <ul>
+    <li><b>1 задача</b> → P0 (самая важная)</li>
+    <li><b>2–3 задачи</b> → P1</li>
+    <li><b>Остальные</b> → P2</li>
+  </ul>
+
+  <p><span class="stepnum">3.4</span> Назначьте <b>Assignee</b> (owner) для каждой задачи. Откройте Issue (клик по карточке → ссылка на Issue) и в правой панели выберите <b>Assignees</b> → назначьте себя.</p>
+
+  <div class="callout tip">
+    💡 <b>Owner</b> — это один человек, отвечающий за результат. В учебном задании это вы.
+  </div>
+</section>
+
+<!-- ЭТАП 4 -->
+<section id="s4">
+  <h2><span class="step">4</span> Декомпозиция задачи <span class="time">15 мин</span></h2>
+
+  <p><span class="stepnum">4.1</span> Выберите <b>самую крупную</b> задачу из бэклога (например, «Добавить страницу логина»).</p>
+
+  <p><span class="stepnum">4.2</span> Разбейте её на <b>3–5 подзадач</b>. Каждая подзадача — не больше 1–2 часов работы. Пример:</p>
+  <ul class="checklist">
+    <li>Создать HTML-форму</li>
+    <li>Написать CSS-стили</li>
+    <li>Добавить валидацию полей</li>
+    <li>Написать обработчик на JavaScript</li>
+    <li>Протестировать сценарии входа</li>
+  </ul>
+
+  <p><span class="stepnum">4.3</span> Создайте для каждой подзадачи <b>отдельный Issue</b> с названием, начинающимся с <code>[Sub]</code>.</p>
+
+  <p><span class="stepnum">4.4</span> Свяжите подзадачи с родительской через <b>Sub-issues</b> (в правой панели Issue → <b>Sub-issues</b>). Если функция недоступна — добавьте ссылки на подзадачи в тело родительского Issue.</p>
+
+  <p><span class="stepnum">4.5</span> Добавьте все подзадачи на доску в колонку <b>To do</b>.</p>
+</section>
+
+<!-- ЭТАП 5 -->
+<section id="s5">
+  <h2><span class="step">5</span> Настройка зависимостей </h2>
+
+  <p><span class="stepnum">5.1</span> Откройте задачу, которая <b>должна быть выполнена позже</b> другой (например, «Написать тесты для API» зависит от «Создать API-эндпоинт»).</p>
+
+  <p><span class="stepnum">5.2</span> В правой панели Issue найдите <b>Relationships</b> → <b>Mark as blocked by</b> → выберите задачу, которая должна быть сделана первой.</p>
+
+  <p><span class="stepnum">5.3</span> Повторите для <b>минимум 2 зависимостей</b>.</p>
+
+  <p><span class="stepnum">5.4</span> Проверьте, что на доске у заблокированных задач появился индикатор <b>Blocked</b> (иконка замка/предупреждения).</p>
+
+  <div class="callout warn">
+    ⚠️ Зависимости помогают увидеть, какие задачи нельзя начинать, пока не готова другая. Не пропускайте этот этап — он показывает реальные блокировки в потоке.
+  </div>
+</section>
+
+<!-- ЭТАП 6 -->
+<section id="s6">
+  <h2><span class="step">6</span> Definition of Done </h2>
+
+  <p><span class="stepnum">6.1</span> Создайте шаблон Issue с встроенным DoD. Перейдите в <b>Settings</b> репозитория → <b>Features</b> → <b>Issues</b> → <b>Set up templates</b>.</p>
+
+  <p><span class="stepnum">6.2</span> Нажмите <b>Add template</b> → выберите <b>Custom template</b>. Назовите его <code>task-with-dod</code>.</p>
+
+  <p><span class="stepnum">6.3</span> В теле шаблона вставьте текст (адаптируйте под проект):</p>
+  <pre><code>## Описание задачи
+&lt;!-- Опишите, что нужно сделать --&gt;
+
+## Definition of Done (DoD)
+- [ ] Код написан и работает
+- [ ] Пройдены тесты (если применимо)
+- [ ] Код проверен (review выполнен)
+- [ ] Документация обновлена (если нужно)
+- [ ] Нет открытых блокирующих комментариев</code></pre>
+
+  <p><span class="stepnum">6.4</span> Сохраните шаблон (<b>Propose changes</b> → <b>Commit changes</b>).</p>
+
+  <p><span class="stepnum">6.5</span> Вернитесь к доске. Откройте <b>любую задачу</b> (или создайте новую через шаблон) и добавьте <b>чек-лист DoD</b> прямо в тело Issue.</p>
+
+  <p><span class="stepnum">6.6</span> Для <b>двух разных задач</b> добавьте <b>дополнительные</b> критерии DoD:</p>
+  <div class="grid2">
+    <div class="callout tip">
+      <b>Для фичи:</b><br>«Добавлена в changelog», «Обновлена документация»
+    </div>
+    <div class="callout tip">
+      <b>Для багфикса:</b><br>«Воспроизведение подтверждено до фикса», «После фикса не воспроизводится»
+    </div>
+  </div>
+</section>
+
+<!-- ЭТАП 7 -->
+<section id="s7">
+  <h2><span class="step">7</span> Симуляция WIP-лимита</h2>
+
+  <p><span class="stepnum">7.1</span> Перетащите <b>3 задачи</b> в колонку <b>In progress</b> (как будто вы начали над ними работать).</p>
+
+  <p><span class="stepnum">7.2</span> Перетащите <b>ещё 2 задачи</b> в In progress. Обратите внимание: GitHub <b>не блокирует</b> превышение лимита автоматически.</p>
+
+  <p><span class="stepnum">7.3</span> Вручную зафиксируйте WIP-лимит: в описании колонки In progress напишите <code>WIP-limit: 3</code> — это визуальное напоминание для команды.</p>
+
+  <p><span class="stepnum">7.4</span> «Разгрузите» колонку: перетащите <b>2 задачи</b> в <b>Review</b> (как будто они готовы к проверке).</p>
+
+  <p><span class="stepnum">7.5</span> Откройте одну из задач в Review, проверьте её по чек-листу DoD. Если всё выполнено — перетащите в <b>Done</b> и <b>закройте Issue</b> (<b>Close issue</b>).</p>
+
+  <div class="callout key">
+    🔑 <b>Правило WIP-limit:</b> если колонка заполнена до лимита — сначала разгружаем её (доводим задачи до Done), только потом берём новую.
+  </div>
+</section>
+
+<!-- КРИТЕРИИ ОЦЕНКИ -->
+<section id="check">
+  <h2>✅ Критерии оценки</h2>
+  <p>Проверьте себя по чек-листу. Задание выполнено, если отмечены все пункты.</p>
+  <table class="criteria">
+    <tr><th>№</th><th>Критерий</th><th>Готово?</th></tr>
+    <tr><td>1</td><td>Создан репозиторий с включёнными Issues</td><td>☐</td></tr>
+    <tr><td>2</td><td>Создано минимум 6 Issues</td><td>☐</td></tr>
+    <tr><td>3</td><td>Создана доска с колонками To do / In progress / Review / Done</td><td>☐</td></tr>
+    <tr><td>4</td><td>Все задачи добавлены на доску</td><td>☐</td></tr>
+    <tr><td>5</td><td>Создано поле Priority, приоритеты назначены всем задачам</td><td>☐</td></tr>
+    <tr><td>6</td><td>Owner (assignee) назначен каждой задаче</td><td>☐</td></tr>
+    <tr><td>7</td><td>Одна задача декомпозирована на 3+ подзадачи</td><td>☐</td></tr>
+    <tr><td>8</td><td>Настроены минимум 2 зависимости (blocked by)</td><td>☐</td></tr>
+    <tr><td>9</td><td>Создан шаблон Issue с DoD</td><td>☐</td></tr>
+    <tr><td>10</td><td>В DoD минимум 3 пункта, и хотя бы одна задача закрыта по DoD</td><td>☐</td></tr>
+    <tr><td>11</td><td>WIP-лимит отмечен в описании колонки In progress</td><td>☐</td></tr>
+  </table>
+
+  <div class="callout tip">
+    🏆 <b>Что вы освоили:</b> за 90 минут вы прошли полный цикл настройки Kanban в GitHub — от пустого репозитория до работающей доски с приоритетами, декомпозицией, зависимостями и Definition of Done. Эти навыки применимы к любому реальному проекту.
+  </div>
+
+  <div class="callout warn">
+    ⏳ <b>Дополнительно (если осталось время):</b> настройте автоматизацию — чтобы при закрытии Issue карточка автоматически перемещалась в Done (через встроенные workflows Projects или GitHub Actions).
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Практикум «Kanban в GitHub с нуля»  · GitHub Projects + Issues
+</footer>
+
+<script>
+  // Прогресс-бар чтения
+  const progress = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const scrolled = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+    progress.style.width = scrolled + '%';
+  });
+</script>
+
+</body>
+</html>

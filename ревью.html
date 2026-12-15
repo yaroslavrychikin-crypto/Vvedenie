@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Код-ревью на Python — интерактивный тренажёр</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#273449; --text:#e2e8f0;
+    --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80; --red:#f87171;
+    --yellow:#fbbf24; --purple:#c084fc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7}
+  #progress-bar{position:fixed;top:0;left:0;height:4px;width:0%;background:linear-gradient(90deg,var(--accent),var(--purple));z-index:1000;transition:width .1s}
+  nav{position:sticky;top:0;z-index:900;background:rgba(15,23,42,.92);backdrop-filter:blur(10px);border-bottom:1px solid #334155;padding:12px 20px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:8px;transition:.2s}
+  nav a:hover{color:var(--text);background:var(--card2)}
+  nav .logo{color:var(--accent);font-weight:700;margin-right:auto;font-size:16px}
+  .container{max-width:960px;margin:0 auto;padding:30px 20px 100px}
+  .hero{text-align:center;padding:50px 20px 30px}
+  .hero h1{font-size:clamp(26px,5vw,42px);background:linear-gradient(90deg,var(--accent),var(--purple));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:14px}
+  .hero p{color:var(--muted);font-size:17px;max-width:650px;margin:0 auto}
+  .hero .badge{display:inline-block;margin-top:16px;padding:7px 16px;background:var(--card2);border:1px solid #334155;border-radius:100px;font-size:13px;color:var(--accent)}
+  section{margin-bottom:60px;scroll-margin-top:70px}
+  h2{font-size:clamp(21px,3.5vw,30px);margin-bottom:8px;display:flex;align-items:center;gap:12px}
+  h2 .num{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:11px;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--purple));color:#0f172a;font-weight:800;font-size:17px}
+  .lead{color:var(--muted);font-size:16px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid #334155;border-radius:16px;padding:22px;margin-bottom:18px;transition:.25s}
+  .card:hover{border-color:#475569}
+  .card h3{margin-bottom:8px;font-size:18px;color:var(--accent)}
+  .card p{color:#cbd5e1}
+  .analogy{background:linear-gradient(135deg,#1e293b,#273449);border-left:4px solid var(--yellow);border-radius:12px;padding:18px;margin:16px 0}
+  .analogy strong{color:var(--yellow)}
+  .code{background:#0b1120;border:1px solid #334155;border-radius:12px;padding:16px;font-family:'Consolas','Courier New',monospace;font-size:13.5px;overflow-x:auto;margin:12px 0;line-height:1.6;white-space:pre}
+  .code .ln{color:#475569;user-select:none;margin-right:12px}
+  .kw{color:#c084fc}.fn{color:#38bdf8}.str{color:#4ade80}.num{color:#fbbf24}.com{color:#64748b;font-style:italic}
+  ul.clean{list-style:none;margin:12px 0}
+  ul.clean li{padding:6px 0 6px 28px;position:relative;color:#cbd5e1}
+  ul.clean li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+  ul.cross li::before{content:"✗";color:var(--red)}
+  /* Таск-навигация */
+  .task-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .task-tab{background:var(--card2);border:1px solid #334155;color:var(--muted);padding:8px 16px;border-radius:10px;cursor:pointer;font-size:14px;font-family:inherit;font-weight:600;transition:.2s}
+  .task-tab:hover{border-color:var(--accent);color:var(--text)}
+  .task-tab.active{background:linear-gradient(135deg,var(--accent),var(--purple));color:#0f172a;border-color:transparent}
+  .task-tab.done::after{content:" ✓";color:var(--green)}
+  .task-tab.done.active::after{color:#0f172a}
+  /* Блок задачи */
+  .task-block{display:none;animation:fade .3s}
+  .task-block.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .task-title{font-size:19px;font-weight:700;margin-bottom:12px;color:var(--purple)}
+  .qbox{background:var(--card2);border:1px solid #334155;border-radius:12px;padding:16px;margin:14px 0}
+  .qbox p{font-weight:600;margin-bottom:10px;color:var(--text)}
+  .opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid #334155;border-radius:10px;padding:11px 15px;color:var(--text);cursor:pointer;font-size:14px;margin-bottom:8px;transition:.2s;font-family:inherit}
+  .opt:hover:not(:disabled){border-color:var(--accent);background:#2d3d52}
+  .opt.correct{background:rgba(74,222,128,.18);border-color:var(--green)}
+  .opt.wrong{background:rgba(248,113,113,.18);border-color:var(--red)}
+  .opt:disabled{cursor:default}
+  .opt.chosen{outline:2px solid var(--accent)}
+  /* Вердикт */
+  .verdict-box{margin-top:16px;display:none}
+  .verdict-box.show{display:block;animation:fade .3s}
+  .verdict-btns{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .vbtn{border:none;border-radius:10px;padding:11px 22px;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit;transition:.2s}
+  .vbtn-accept{background:rgba(74,222,128,.15);color:var(--green);border:1px solid rgba(74,222,128,.4)}
+  .vbtn-accept:hover{background:rgba(74,222,128,.3)}
+  .vbtn-reject{background:rgba(248,113,113,.15);color:var(--red);border:1px solid rgba(248,113,113,.4)}
+  .vbtn-reject:hover{background:rgba(248,113,113,.3)}
+  .vbtn:disabled{opacity:.4;cursor:not-allowed}
+  .result{display:none;margin-top:14px;padding:16px;border-radius:12px;font-size:14px}
+  .result.show{display:block;animation:fade .3s}
+  .result.ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4)}
+  .result.no{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4)}
+  .result .verdict{font-size:15px;font-weight:800;margin-bottom:6px}
+  .result.ok .verdict{color:var(--green)}
+  .result.no .verdict{color:var(--red)}
+  .result p{color:#cbd5e1;margin-bottom:8px}
+  .result .why{background:rgba(0,0,0,.2);border-radius:8px;padding:10px;margin-top:8px;font-size:13px}
+  .result .why strong{color:var(--yellow)}
+  .better{background:#0b1120;border:1px solid #334155;border-radius:10px;padding:12px;margin-top:10px;font-family:'Consolas',monospace;font-size:13px;white-space:pre;overflow-x:auto;line-height:1.5}
+  .better-label{font-size:12px;color:var(--green);font-weight:700;margin-top:12px;display:block}
+  /* Чек-лист */
+  .checklist{display:grid;gap:10px;margin-top:14px}
+  .check-item{background:var(--card2);border:1px solid #334155;border-radius:10px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+  .check-item .cb{width:22px;height:22px;border:2px solid var(--accent);border-radius:6px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:transparent;transition:.2s;margin-top:2px}
+  .check-item .cb.on{background:var(--accent);color:#0f172a}
+  .check-item .txt{font-size:14px;color:#cbd5e1}
+  .check-item .txt strong{color:var(--accent)}
+  /* Прогресс тренажёра */
+  .sim-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+  .sim-header h3{color:var(--accent);font-size:18px}
+  .sim-score{background:var(--card2);padding:6px 14px;border-radius:100px;font-size:14px;border:1px solid #334155}
+  .final{display:none;text-align:center;padding:30px 20px;background:var(--card);border:1px solid #334155;border-radius:16px;margin-top:20px}
+  .final.show{display:block;animation:fade .4s}
+  .final .big{font-size:48px;font-weight:800;color:var(--accent);margin:10px 0}
+  .restart{background:var(--accent);color:#0f172a;border:none;padding:11px 26px;border-radius:10px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:14px;font-size:14px}
+  footer{text-align:center;padding:40px 20px;border-top:1px solid #1e293b;color:var(--muted);font-size:14px}
+  .tag{display:inline-block;background:var(--card2);border:1px solid #334155;padding:3px 10px;border-radius:100px;font-size:12px;color:var(--muted);margin:2px}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<nav>
+  <span class="logo">🐍 Python List Review</span>
+  <a href="#intro">Введение</a>
+  <a href="#theory">Теория</a>
+  <a href="#tasks">Задачи</a>
+  <a href="#checklist">Чек-лист</a>
+  <a href="#summary">Итог</a>
+</nav>
+
+<header class="hero">
+  <h1>Код-ревью на Python: только списки</h1>
+  <p>Интерактивный тренажёр. Вы — ревьюер. Перед вами 5 функций стажёра. Найдите проблемы, оставьте корректные комментарии и вынесите вердикт.</p>
+</header>
+
+<div class="container">
+
+<!-- ВВЕДЕНИЕ -->
+<section id="intro">
+  <h2><span class="num">📖</span> Легенда</h2>
+  <p class="lead">Вы — ревьюер в учебной команде. Стажёр написал 5 функций для работы со списками. Ваша задача — провести код-ревью каждой.</p>
+  <div class="analogy">
+    <strong>Аналогия из жизни.</strong> Представьте, что стажёр принёс вам черновик главы книги. Ваша задача — не поругать, а помочь сделать текст лучше: заметить опечатки, непонятные места и подсказать, как исправить. Ревью — это <strong>совместная работа</strong>, а не экзамен.
+  </div>
+  <div class="card">
+    <h3>Как проходить тренажёр</h3>
+    <ul class="clean">
+      <li>Прочитайте код задачи и вопросы ревьюера.</li>
+      <li>Ответьте на вопрос-ловушку (если он есть).</li>
+      <li>Вынесите вердикт: <strong>✅ Принять</strong> или <strong>🔁 На доработку</strong>.</li>
+      <li>Изучите эталонный комментарий и исправленный код.</li>
+      <li>Переходите к следующей задаче.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ТЕОРИЯ -->
+<section id="theory">
+  <h2><span class="num">📚</span> Что должен помнить ревьюер</h2>
+  <p class="lead">Семь принципов из теории — именно по ним мы будем оценивать код.</p>
+  <div class="card">
+    <h3>1. Понятность</h3>
+    <p>Смогу ли я объяснить, что делает функция, не читая её тело?</p>
+  </div>
+  <div class="card">
+    <h3>2. Имена</h3>
+    <p>Имена переменных и функций объясняют смысл? <code>sum_positive</code> — да. <code>f</code> — нет.</p>
+  </div>
+  <div class="card">
+    <h3>3. Одна ответственность</h3>
+    <p>Функция делает ровно одно дело, а не пять сразу.</p>
+  </div>
+  <div class="card">
+    <h3>4. Крайние случаи</h3>
+    <p>Что будет с пустым списком <code>[]</code>? С одним элементом? Со смешанными типами?</p>
+  </div>
+  <div class="card">
+    <h3>5. Безопасность</h3>
+    <p>Нет ли утечек, скрытых поломок, неожиданных изменений входного списка?</p>
+  </div>
+  <div class="card">
+    <h3>6. Комментарии / docstring</h3>
+    <p>Понятно ли, что возвращается и что не меняется?</p>
+  </div>
+  <div class="card">
+    <h3>7. Тон комментария</h3>
+    <p>Комментарий про <strong>код</strong>, а не про человека. И обязательно с «почему».</p>
+  </div>
+</section>
+
+<!-- ТРЕНАЖЁР -->
+<section id="tasks">
+  <h2><span class="num">🧩</span> Тренажёр: 5 задач</h2>
+  <p class="lead">Выберите задачу, ответьте на вопросы и вынесите вердикт.</p>
+
+  <div class="sim-header">
+    <h3>💻 Код-ревью тренажёр</h3>
+    <span class="sim-score" id="score">Решено: 0 / 5</span>
+  </div>
+
+  <div class="task-tabs" id="tabs"></div>
+  <div id="taskBody"></div>
+  <div class="final" id="final">
+    <p>Все задачи пройдены!</p>
+    <div class="big" id="finalBig">0/5</div>
+    <p id="finalMsg"></p>
+    <button class="restart" onclick="restartSim()">🔄 Пройти заново</button>
+  </div>
+</section>
+
+<!-- ЧЕК-ЛИСТ -->
+<section id="checklist">
+  <h2><span class="num">✅</span> Чек-лист ревьюера</h2>
+  <p class="lead">Пройдите по каждому пункту для любой функции. Отмечайте галочки.</p>
+  <div class="checklist" id="checklistBox"></div>
+</section>
+
+<!-- ИТОГ -->
+<section id="summary">
+  <h2><span class="num">🏁</span> Итог</h2>
+  <div class="card">
+    <h3>Что вы освоили</h3>
+    <ul class="clean">
+      <li>Проверять код на понятность и осмысленные имена.</li>
+      <li>Замечать необработанные крайние случаи (пустой список!).</li>
+      <li>Видеть избыточность и предлагать упрощения.</li>
+      <li>Писать корректные комментарии: про код, а не про человека.</li>
+      <li>Хвалить за хорошее — зрелый ревьюер замечает и достоинства.</li>
+    </ul>
+  </div>
+  <div class="analogy">
+    <strong>Запомните главное.</strong> Ревью — это не поиск виноватых. Это <strong>совместная работа</strong>, в которой два человека делают код лучше. Ошибки стажёра — это нормально. Ваша задача — помочь, а не наказать.
+  </div>
+</section>
+
+</div>
+
+<script>
+/* ============ ПРОГРЕСС-БАР ============ */
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const scrolled = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+  document.getElementById('progress-bar').style.width = scrolled + '%';
+});
+
+/* ============ ДАННЫЕ ЗАДАЧ ============ */
+const tasks = [
+  {
+    id: 0,
+    title: "Задача 1: Сумма положительных",
+    code: "def f(l):\n    s = 0\n    for i in l:\n        if i > 0:\n            s = s + i\n    return s",
+    questions: [
+      { q: "Понятно ли имя функции `f` и имя `l`?", opts: ["Да, вполне", "Нет, ничего не говорят"], correct: 1 },
+      { q: "Что произойдёт, если передать пустой список `[]`?", opts: ["Вернёт 0 — всё ок", "Упадёт с ошибкой", "Зациклится"], correct: 0 }
+    ],
+    verdict: "reject",
+    okMsg: "Верно! Имена `f`, `l`, `s` ничего не объясняют — нужно переименовать. Плюс нет проверки типов.",
+    noMsg: "Не совсем. Имена `f`, `l`, `s` ничего не говорят читателю — это нарушает принцип понятности. Нужна доработка.",
+    why: "<strong>Почему:</strong> имена должны объяснять смысл. `f` → `sum_positive`, `l` → `numbers`. Нет обработки смешанных типов: `[1, \"2\"]` уронит код.",
+    better: "def sum_positive(numbers):\n    \"\"\"Сумма строго положительных чисел. Пустой список → 0.\"\"\"\n    total = 0\n    for n in numbers:\n        if not isinstance(n, (int, float)):\n            continue\n        if n > 0:\n            total += n\n    return total"
+  },
+  {
+    id: 1,
+    title: "Задача 2: Максимум списка",
+    code: "def get_max(nums):\n    m = nums[0]\n    for n in nums:\n        if n > m:\n            m = n\n    return m",
+    questions: [
+      { q: "Что произойдёт при `get_max([])`?", opts: ["Вернёт 0", "Вернёт None", "Упадёт с IndexError"], correct: 2 }
+    ],
+    verdict: "reject",
+    okMsg: "Верно! Пустой список — критичный баг. Функция упадёт с IndexError. Обязательно на доработку.",
+    noMsg: "Присмотритесь: `nums[0]` на пустом списке вызовет IndexError. Это классический баг, который ловят на ревью.",
+    why: "<strong>Почему:</strong> `nums[0]` не существует для пустого списка. Нужна проверка `if not nums: return None`. Имя `m` лучше заменить на `maximum`.",
+    better: "def get_max(nums):\n    \"\"\"Максимум списка. Пустой список → None.\"\"\"\n    if not nums:\n        return None\n    maximum = nums[0]\n    for n in nums:\n        if n > maximum:\n            maximum = n\n    return maximum"
+  },
+  {
+    id: 2,
+    title: "Задача 3: Фильтр чётных",
+    code: "def even(nums):\n    res = []\n    for i in range(len(nums)):\n        if nums[i] % 2 == 0:\n            res.append(nums[i])\n    return res",
+    questions: [
+      { q: "Зачем здесь `range(len(nums))`, если можно идти прямо по элементам?", opts: ["Так быстрее", "Это избыточно и читается хуже", "Без этого не работает"], correct: 1 }
+    ],
+    verdict: "accept",
+    okMsg: "Верно! Код работает, но есть мелкие правки: имя `even` лучше сделать глагольным (`filter_even`), `range(len())` избыточно. Это не блокирует, но поправить стоит — принимаем с комментариями.",
+    noMsg: "Код работает корректно, но `range(len(nums))` избыточно — читается хуже прямого перебора. И имя `even` не глагольное. Это повод для комментария, но не блокер — принимаем с мелкими правками.",
+    why: "<strong>Почему:</strong> `for i in range(len(nums))` — лишний индекс. Лучше `for n in nums`. Имя `even` — не глагол. Нет docstring.",
+    better: "def filter_even(nums):\n    \"\"\"Возвращает новый список чётных чисел (исходный не меняется).\"\"\"\n    result = []\n    for n in nums:\n        if n % 2 == 0:\n            result.append(n)\n    return result"
+  },
+  {
+    id: 3,
+    title: "Задача 4: Удаление дубликатов",
+    code: "def unique(nums):\n    result = []\n    for i in range(len(nums)):\n        if nums[i] not in result:\n            result.append(nums[i])\n    return result",
+    questions: [
+      { q: "Меняет ли эта функция исходный список `nums`?", opts: ["Да, мутирует", "Нет, не меняет"], correct: 1 },
+      { q: "Если это реальный проект на 100 000 элементов — это ок?", opts: ["Да, всё быстро", "Нет, O(n²) — медленно"], correct: 1 }
+    ],
+    verdict: "accept",
+    okMsg: "Верно! Функция не мутирует вход — это хорошо, надо похвалить. Но `not in result` даёт O(n²) — для реального проекта медленно. Принимаем, но оставляем важный комментарий.",
+    noMsg: "Не совсем. Функция не меняет исходный список (это плюс, похвалите!), но `not in result` даёт квадратичную сложность — для реального проекта это медленно. Принимаем с комментарием, но обсуждаем производительность.",
+    why: "<strong>Почему:</strong> исходный список не мутируется (хорошо). Но `not in result` — O(n²). Для обучения ок, для реального проекта — обсудить. Имя `unique` — не глагол.",
+    better: "def get_unique(nums):\n    \"\"\"Возвращает новый список без дубликатов, сохраняя порядок.\"\"\"\n    result = []\n    for n in nums:\n        if n not in result:\n            result.append(n)\n    return result"
+  },
+  {
+    id: 4,
+    title: "Задача 5: Ловушка — «идеальный код»",
+    code: "def sum_list(numbers):\n    \"\"\"Возвращает сумму всех чисел. Пустой список → 0.\"\"\"\n    total = 0\n    for n in numbers:\n        total += n\n    return total",
+    questions: [
+      { q: "Есть ли здесь проблемы?", opts: ["Да, имена плохие", "Нет, код чистый — надо похвалить"], correct: 1 }
+    ],
+    verdict: "accept",
+    okMsg: "Верно! Это чистый код: понятные имена, docstring, обработка пустого списка через `total = 0`. И хороший ревьюер не только принимает, но и хвалит.",
+    noMsg: "Присмотритесь: имена понятные, docstring есть, пустой список обрабатывается корректно (`total = 0`). Это чистый код — его надо принять и похвалить, а не придираться.",
+    why: "<strong>Почему:</strong> имена `sum_list`, `numbers`, `total` — понятные. Docstring есть. Пустой список → 0. Это эталон. Хороший ревьюер замечает и достоинства.",
+    better: "def sum_list(numbers):\n    \"\"\"Возвращает сумму всех чисел. Пустой список → 0.\"\"\"\n    total = 0\n    for n in numbers:\n        total += n\n    return total"
+  }
+];
+
+let currentTask = 0;
+let completed = new Set();
+let answers = {}; // taskId -> { qIndex: chosen }
+
+/* ============ РЕНДЕР ВКЛАДОК ============ */
+function renderTabs() {
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = tasks.map((t, i) =>
+    `<button class="task-tab ${i === currentTask ? 'active' : ''} ${completed.has(i) ? 'done' : ''}" onclick="goTask(${i})">${i + 1}. ${t.title.split(': ')[1]}</button>`
+  ).join('');
+}
+
+/* ============ ПЕРЕХОД К ЗАДАЧЕ ============ */
+function goTask(i) {
+  currentTask = i;
+  renderTabs();
+  renderTask();
+}
+
+/* ============ РЕНДЕР ЗАДАЧИ ============ */
+function renderTask() {
+  const t = tasks[currentTask];
+  const body = document.getElementById('taskBody');
+  const answeredQs = answers[t.id] || {};
+
+  let html = `<div class="task-block active">`;
+  html += `<div class="task-title">${t.title}</div>`;
+
+  // код
+  html += `<div class="code">${escapeHtml(t.code)}</div>`;
+
+  // вопросы
+  t.questions.forEach((q, qi) => {
+    const chosen = answeredQs[qi];
+    html += `<div class="qbox"><p>❓ ${q.q}</p>`;
+    q.opts.forEach((opt, oi) => {
+      let cls = 'opt';
+      if (chosen !== undefined) {
+        if (oi === q.correct) cls += ' correct';
+        else if (oi === chosen && chosen !== q.correct) cls += ' wrong';
+        cls += ' chosen';
+      }
+      html += `<button class="${cls}" ${chosen !== undefined ? 'disabled' : ''} onclick="answerQ(${t.id}, ${qi}, ${oi})">${opt}</button>`;
+    });
+    html += `</div>`;
+  });
+
+  // вердикт
+  const allQ = t.questions.every((q, qi) => answeredQs[qi] !== undefined);
+  html += `<div class="verdict-box ${allQ ? 'show' : ''}" id="verdictBox">`;
+  if (allQ) {
+    html += `<p style="color:var(--muted);font-size:14px">Вынесите вердикт:</p>
+      <div class="verdict-btns">
+        <button class="vbtn vbtn-accept" onclick="verdict(${t.id}, 'accept')">✅ Принять</button>
+        <button class="vbtn vbtn-reject" onclick="verdict(${t.id}, 'reject')">🔁 На доработку</button>
+      </div>`;
+  }
+  html += `</div>`;
+  html += `<div class="result" id="resultBox"></div>`;
+  html += `</div>`;
+  body.innerHTML = html;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ============ ОТВЕТ НА ВОПРОС ============ */
+function answerQ(taskId, qi, oi) {
+  if (!answers[taskId]) answers[taskId] = {};
+  answers[taskId][qi] = oi;
+  renderTask();
+}
+
+/* ============ ВЕРДИКТ ============ */
+function verdict(taskId, choice) {
+  const t = tasks.find(x => x.id === taskId);
+  const box = document.getElementById('resultBox');
+  const correct = (choice === t.verdict);
+
+  if (!completed.has(taskId)) {
+    completed.add(taskId);
+    renderTabs();
+  }
+  updateScore();
+
+  box.className = 'result show ' + (correct ? 'ok' : 'no');
+  box.innerHTML = `
+    <div class="verdict">${correct ? '✅ Правильный вердикт!' : '❌ Вердикт ошибочный'}</div>
+    <p>${correct ? t.okMsg : t.noMsg}</p>
+    <div class="why">${t.why}</div>
+    <span class="better-label">✅ Исправленный вариант:</span>
+    <div class="better">${escapeHtml(t.better)}</div>
+  `;
+
+  // блокируем кнопки вердикта
+  document.querySelectorAll('.vbtn').forEach(b => b.disabled = true);
+
+  // кнопка «следующая»
+  if (completed.size < tasks.length) {
+    const next = document.createElement('button');
+    next.className = 'restart';
+    next.textContent = 'Следующая задача →';
+    next.onclick = () => {
+      const nextIdx = tasks.findIndex(x => !completed.has(x.id));
+      goTask(nextIdx >= 0 ? nextIdx : 0);
+    };
+    box.appendChild(next);
+  }
+  if (completed.size === tasks.length) {
+    setTimeout(() => showFinal(), 200);
+  }
+}
+
+function updateScore() {
+  document.getElementById('score').textContent = `Решено: ${completed.size} / ${tasks.length}`;
+}
+
+function showFinal() {
+  document.getElementById('final').classList.add('show');
+  document.getElementById('finalBig').textContent = `${completed.size}/${tasks.length}`;
+  document.getElementById('finalMsg').textContent = completed.size === tasks.length
+    ? '🏆 Все задачи пройдены! Теперь вы знаете, как проводить код-ревью для работы со списками.'
+    : 'Пройдите все задачи, чтобы завершить тренажёр.';
+}
+
+function restartSim() {
+  currentTask = 0;
+  completed = new Set();
+  answers = {};
+  document.getElementById('final').classList.remove('show');
+  renderTabs();
+  renderTask();
+  updateScore();
+}
+
+/* ============ ЧЕК-ЛИСТ ============ */
+const checkItems = [
+  { title: "Понятность", text: "Смогу ли я объяснить, что делает функция, не читая тело?" },
+  { title: "Имена", text: "Имена переменных и функций объясняют смысл?" },
+  { title: "Одна ответственность", text: "Функция делает ровно одно дело?" },
+  { title: "Крайние случаи", text: "Что будет с `[]`, одним элементом, смешанными типами?" },
+  { title: "Безопасность", text: "Нет ли утечек и неожиданных изменений входа?" },
+  { title: "Комментарии", text: "Понятно ли, что возвращается и что не меняется?" },
+  { title: "Тон", text: "Комментарий про код, а не про человека? Есть «почему»?" }
+];
+
+function renderChecklist() {
+  const box = document.getElementById('checklistBox');
+  box.innerHTML = checkItems.map((c, i) => `
+    <div class="check-item">
+      <div class="cb" onclick="toggleCb(this)"></div>
+      <div class="txt"><strong>${c.title}.</strong> ${c.text}</div>
+    </div>
+  `).join('');
+}
+
+function toggleCb(el) {
+  el.classList.toggle('on');
+  el.textContent = el.classList.contains('on') ? '✓' : '';
+}
+
+/* ============ ЗАПУСК ============ */
+renderTabs();
+renderTask();
+renderChecklist();
+updateScore();
+</script>
+</body>
+</html>
