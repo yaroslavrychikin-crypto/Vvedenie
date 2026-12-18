@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор: ЖЦ продукта + твоя траектория</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #14141f; color: #e8e8f0; min-height: 100vh; padding: 16px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 1.5rem; }
+  header p { color: #9a9ab8; font-size: .85rem; margin-top: 4px; }
+
+  .tabs { display: flex; gap: 8px; justify-content: center; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: .9rem;
+    background: #1e1e2f; border: 1px solid #35354f; color: #b8b8d0; font-family: inherit;
+  }
+  .tab.active { background: #6c6cff; color: #fff; border-color: #6c6cff; font-weight: 600; }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn .25s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+
+  .col { background: #1e1e2f; border-radius: 14px; padding: 16px; border: 1px solid #35354f; }
+  .col h3 { font-size: .95rem; margin-bottom: 10px; color: #c8c8e0; }
+
+  /* Библиотека карточек */
+  .lib-item {
+    background: #2d2d44; border: 1px solid #45456a; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: grab; font-size: .85rem;
+    transition: .2s;
+  }
+  .lib-item:hover { border-color: #6c6cff; background: #3b3b5c; }
+  .lib-item .tag { font-size: .7rem; color: #9a9ab8; display: block; margin-top: 3px; }
+  .lib-group-title { font-size: .75rem; color: #6a6a88; text-transform: uppercase; letter-spacing: .5px; margin: 14px 0 8px; }
+  .lib-group-title:first-child { margin-top: 0; }
+
+  /* Рабочая зона — цепочка */
+  .chain { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; min-height: 220px; align-items: stretch; }
+  .slot {
+    min-width: 160px; flex: 1; background: #23233a; border: 2px dashed #45456a;
+    border-radius: 12px; padding: 10px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; font-size: .8rem;
+    color: #6a6a88; transition: .2s; min-height: 200px;
+  }
+  .slot.dragover { border-color: #6c6cff; background: #2d2d4a; }
+  .slot.filled { border-style: solid; border-color: #4ade80; background: #1d3a2a; color: #e8e8f0; cursor: pointer; }
+  .slot .slot-label { font-size: .7rem; color: #6a6a88; margin-bottom: 6px; text-transform: uppercase; }
+  .slot .slot-title { font-weight: 600; font-size: .88rem; margin-bottom: 4px; }
+  .slot .slot-role { font-size: .75rem; color: #a8a8c8; }
+  .slot .slot-x { font-size: .7rem; color: #f87171; margin-top: 8px; }
+  .slot.filled .slot-label { color: #4ade80; }
+
+  /* Конструктор ролей */
+  .role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 8px; }
+  .role-chip {
+    background: #2d2d44; border: 1px solid #45456a; border-radius: 10px;
+    padding: 10px; cursor: pointer; font-size: .82rem; transition: .2s; text-align: left;
+  }
+  .role-chip:hover { border-color: #6c6cff; }
+  .role-chip.selected { background: #6c6cff33; border-color: #6c6cff; }
+  .role-chip b { display: block; margin-bottom: 3px; }
+  .role-chip span { font-size: .72rem; color: #9a9ab8; }
+
+  .handoff-box {
+    background: #23233a; border-radius: 12px; padding: 14px; margin-top: 14px;
+    border: 1px solid #35354f;
+  }
+  .handoff-box label { font-size: .8rem; color: #9a9ab8; display: block; margin-bottom: 6px; }
+  textarea, input[type=text] {
+    width: 100%; background: #14141f; border: 1px solid #35354f; border-radius: 8px;
+    color: #e8e8f0; padding: 10px; font-family: inherit; font-size: .85rem; resize: vertical;
+  }
+  textarea:focus, input:focus { outline: none; border-color: #6c6cff; }
+
+  .btn {
+    background: #6c6cff; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 22px; font-size: .9rem; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: .2s;
+  }
+  .btn:hover { background: #8585ff; }
+  .btn.secondary { background: #35354f; }
+  .btn.secondary:hover { background: #45456a; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  /* Карта развития */
+  .career-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 700px) { .career-grid { grid-template-columns: 1fr; } }
+  .career-col { background: #23233a; border-radius: 12px; padding: 14px; border: 1px solid #35354f; }
+  .career-col h4 { font-size: .9rem; margin-bottom: 4px; }
+  .career-col .sub { font-size: .72rem; color: #8a8aa8; margin-bottom: 10px; }
+  .milestone {
+    display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+    font-size: .8rem;
+  }
+  .milestone input[type=checkbox] { margin-top: 2px; accent-color: #6c6cff; }
+  .skill-input { margin-top: 10px; }
+  .skill-input input { margin-bottom: 6px; }
+
+  .summary-box {
+    background: #1d3a2a; border-left: 4px solid #4ade80; border-radius: 10px;
+    padding: 14px; margin-top: 16px; font-size: .85rem; line-height: 1.6;
+  }
+  .summary-box b { color: #4ade80; }
+
+  .hint { font-size: .75rem; color: #8a8aa8; margin-top: 6px; line-height: 1.5; }
+  .error { color: #f87171; font-size: .8rem; margin-top: 8px; display: none; }
+  .error.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🧩 Собери свой жизненный цикл продукта</h1>
+    <p>Конструктор: этапы → роли → точки передачи → твоя карта развития</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="cycle">1. Жизненный цикл</button>
+    <button class="tab" data-tab="career">2. Моя карта развития</button>
+    <button class="tab" data-tab="result">3. Итог</button>
+  </div>
+
+  <!-- ================= ПАНЕЛЬ 1: ЖЦ ================= -->
+  <div class="panel active" id="panel-cycle">
+    <div class="layout">
+      <!-- Библиотека -->
+      <div class="col">
+        <h3>📚 Библиотека карточек</h3>
+        <div class="lib-group-title">Этапы цикла</div>
+        <div id="libStages"></div>
+        <div class="lib-group-title">Роли</div>
+        <div id="libRoles"></div>
+        <p class="hint">Перетащи этап в свободный слот цепочки (или кликни по карточке — она встанет в первый пустой слот).</p>
+      </div>
+
+      <!-- Цепочка -->
+      <div class="col">
+        <h3>🔗 Твоя цепочка жизненного цикла</h3>
+        <div class="chain" id="chain"></div>
+        <p class="hint">Клик по заполненному слоту — убрать карточку. Порядок слотов = порядок этапов в твоей схеме.</p>
+        <div class="error" id="cycleError">Заполни все слоты этапами, прежде чем идти дальше.</div>
+
+        <!-- Роли и передачи -->
+        <div class="handoff-box">
+          <label>👥 Кто работает на каждом этапе? (выбери роли кликом)</label>
+          <div class="role-grid" id="roleGrid"></div>
+        </div>
+
+        <div class="handoff-box">
+          <label>🔁 Точка передачи: что переходит с этапа на этап? Опиши главный артефакт/решение на каждом переходе</label>
+          <textarea id="handoffText" rows="3" placeholder="Например: после 'Исследование' → 'MVP' передаётся проверенная гипотеза и прототип..."></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" id="toCareer">Дальше: карта развития →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ПАНЕЛЬ 2: КАРТА РАЗВИТИЯ ================= -->
+  <div class="panel" id="panel-career">
+    <div class="col">
+      <h3>🗺️ Личная карта развития в IT</h3>
+      <p class="hint" style="margin-bottom:14px;">Отметь, что уже умеешь, и допиши свои ближайшие шаги. Горизонт: 3 / 6 / 12 месяцев.</p>
+
+      <div class="career-grid">
+        <div class="career-col">
+          <h4>🌱 3 месяца</h4>
+          <div class="sub">Первый шаг и базовые навыки</div>
+          <div id="ms3"></div>
+          <div class="skill-input">
+            <input type="text" placeholder="Свой шаг на 3 месяца..." id="custom3">
+          </div>
+        </div>
+        <div class="career-col">
+          <h4>🌿 6 месяцев</h4>
+          <div class="sub">Практика и первый проект</div>
+          <div id="ms6"></div>
+          <div class="skill-input">
+            <input type="text" placeholder="Свой шаг на 6 месяцев..." id="custom6">
+          </div>
+        </div>
+        <div class="career-col">
+          <h4>🌳 12 месяцев</h4>
+          <div class="sub">Роль и вклад в продукт</div>
+          <div id="ms12"></div>
+          <div class="skill-input">
+            <input type="text" placeholder="Свой шаг на 12 месяцев..." id="custom12">
+          </div>
+        </div>
+      </div>
+
+      <div class="handoff-box">
+        <label>🎯 Какая роль в жизненном цикле тебе ближе всего и почему?</label>
+        <textarea id="roleWhy" rows="2" placeholder="Например: мне нравится тестировать — я замечаю детали..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn secondary" id="backToCycle">← Назад</button>
+        <button class="btn" id="toResult">Смотреть итог →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ПАНЕЛЬ 3: ИТОГ ================= -->
+  <div class="panel" id="panel-result">
+    <div class="col">
+      <h3>🏁 Твоя схема и карта</h3>
+      <div id="resultContent"></div>
+      <div class="btn-row">
+        <button class="btn secondary" id="backToCareer">← Назад</button>
+        <button class="btn" id="download">💾 Скачать как текст</button>
+        <button class="btn secondary" id="reset">🔄 Начать заново</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== ДАННЫЕ ======
+const STAGES = [
+  { id:'idea', title:'Идея', icon:'💡', desc:'Проблема и гипотеза' },
+  { id:'research', title:'Исследование', icon:'🔍', desc:'Проверка гипотез' },
+  { id:'mvp', title:'MVP', icon:'🛠️', desc:'Минимальный продукт' },
+  { id:'growth', title:'Рост', icon:'📈', desc:'Масштабирование' },
+  { id:'maturity', title:'Зрелость', icon:'🏛️', desc:'Стабильность и поддержка' }
+];
+
+const ROLES = [
+  { id:'pm', name:'Продакт-менеджер', desc:'Что и зачем делаем' },
+  { id:'ba', name:'Аналитик', desc:'Требования и данные' },
+  { id:'dev', name:'Разработчик', desc:'Код и архитектура' },
+  { id:'qa', name:'Тестировщик', desc:'Качество и баги' },
+  { id:'design', name:'Дизайнер', desc:'UX и интерфейс' },
+  { id:'devops', name:'DevOps', desc:'Деплой и стабильность' },
+  { id:'support', name:'Поддержка', desc:'Пользователи и фидбэк' },
+  { id:'marketing', name:'Маркетолог', desc:'Продвижение' }
+];
+
+const MILESTONES = {
+  3: [
+    'Выбрать направление (код / анализ / тестирование / продукт)',
+    'Пройти базовый курс и сделать первый мини-проект',
+    'Научиться задавать вопросы и читать документацию',
+    'Завести GitHub / портфолио'
+  ],
+  6: [
+    'Сделать pet-проект и выложить его публично',
+    'Попробовать роль в командном проекте (или учебном)',
+    'Разобраться, как устроен жизненный цикл продукта в реальной команде',
+    'Найти ментора или сообщество'
+  ],
+  12: [
+    'Пройти стажировку / взять фриланс-задачу',
+    'Внести вклад в продукт на своём этапе цикла',
+    'Сформулировать, какая роль и точка передачи — «твои»',
+    'Собрать кейс: «что я сделал и какой был эффект»'
+  ]
+};
+
+// ====== СОСТОЯНИЕ ======
+const state = {
+  slots: Array(STAGES.length).fill(null), // null или id этапа
+  roles: new Set(),
+  handoff: '',
+  milestones: {}, // ключ "3-0" -> bool
+  customs: { 3:'', 6:'', 12:'' },
+  roleWhy: ''
+};
+
+// ====== РЕНДЕР БИБЛИОТЕКИ ======
+function renderLib() {
+  const libStages = document.getElementById('libStages');
+  libStages.innerHTML = '';
+  STAGES.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'lib-item';
+    d.draggable = true;
+    d.dataset.stageId = s.id;
+    d.innerHTML = `${s.icon} <b>${s.title}</b><span class="tag">${s.desc}</span>`;
+    d.addEventListener('dragstart', e => e.dataTransfer.setData('stageId', s.id));
+    d.addEventListener('click', () => quickPlace(s.id));
+    libStages.appendChild(d);
+  });
+
+  const libRoles = document.getElementById('libRoles');
+  libRoles.innerHTML = '';
+  ROLES.forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'lib-item';
+    d.innerHTML = `<b>${r.name}</b><span class="tag">${r.desc}</span>`;
+    d.addEventListener('click', () => toggleRole(r.id));
+    libRoles.appendChild(d);
+  });
+}
+
+function quickPlace(stageId) {
+  if (state.slots.includes(stageId)) return;
+  const idx = state.slots.findIndex(s => s === null);
+  if (idx === -1) return;
+  state.slots[idx] = stageId;
+  renderChain();
+}
+
+// ====== ЦЕПОЧКА ======
+function renderChain() {
+  const chain = document.getElementById('chain');
+  chain.innerHTML = '';
+  state.slots.forEach((stageId, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (stageId ? ' filled' : '');
+    slot.dataset.index = i;
+    if (stageId) {
+      const s = STAGES.find(x => x.id === stageId);
+      slot.innerHTML = `
+        <div class="slot-label">Этап ${i+1}</div>
+        <div class="slot-title">${s.icon} ${s.title}</div>
+        <div class="slot-role">${s.desc}</div>
+        <div class="slot-x">✕ убрать</div>`;
+      slot.addEventListener('click', () => { state.slots[i] = null; renderChain(); });
+    } else {
+      slot.innerHTML = `<div class="slot-label">Этап ${i+1}</div><div>перетащи сюда</div>`;
+    }
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('dragover'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('dragover'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('dragover');
+      const id = e.dataTransfer.getData('stageId');
+      if (!id) return;
+      if (state.slots.includes(id)) {
+        // уже есть — переносим: убираем оттуда
+        state.slots = state.slots.map(s => s === id ? null : s);
+      }
+      state.slots[i] = id;
+      renderChain();
+    });
+    chain.appendChild(slot);
+  });
+}
+
+// ====== РОЛИ ======
+function renderRoles() {
+  const grid = document.getElementById('roleGrid');
+  grid.innerHTML = '';
+  ROLES.forEach(r => {
+    const chip = document.createElement('div');
+    chip.className = 'role-chip' + (state.roles.has(r.id) ? ' selected' : '');
+    chip.innerHTML = `<b>${r.name}</b><span>${r.desc}</span>`;
+    chip.addEventListener('click', () => toggleRole(r.id));
+    grid.appendChild(chip);
+  });
+}
+
+function toggleRole(id) {
+  if (state.roles.has(id)) state.roles.delete(id);
+  else state.roles.add(id);
+  renderRoles();
+}
+
+// ====== КАРТА РАЗВИТИЯ ======
+function renderMilestones() {
+  [3,6,12].forEach(h => {
+    const box = document.getElementById('ms' + h);
+    box.innerHTML = '';
+    MILESTONES[h].forEach((text, i) => {
+      const key = h + '-' + i;
+      const label = document.createElement('label');
+      label.className = 'milestone';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!state.milestones[key];
+      cb.addEventListener('change', () => state.milestones[key] = cb.checked);
+      const span = document.createElement('span');
+      span.textContent = text;
+      label.appendChild(cb);
+      label.appendChild(span);
+      box.appendChild(label);
+    });
+  });
+}
+
+// ====== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ======
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    if (t.dataset.tab === 'career' && !validateCycle()) return;
+    if (t.dataset.tab === 'result') buildResult();
+    switchTab(t.dataset.tab);
+  });
+});
+
+function validateCycle() {
+  const err = document.getElementById('cycleError');
+  if (state.slots.includes(null)) {
+    err.classList.add('show');
+    return false;
+  }
+  err.classList.remove('show');
+  return true;
+}
+
+// ====== ПЕРЕХОДЫ ======
+document.getElementById('toCareer').addEventListener('click', () => {
+  if (!validateCycle()) return;
+  state.handoff = document.getElementById('handoffText').value;
+  switchTab('career');
+});
+document.getElementById('backToCycle').addEventListener('click', () => switchTab('cycle'));
+
+document.getElementById('toResult').addEventListener('click', () => {
+  state.roleWhy = document.getElementById('roleWhy').value;
+  state.customs[3] = document.getElementById('custom3').value;
+  state.customs[6] = document.getElementById('custom6').value;
+  state.customs[12] = document.getElementById('custom12').value;
+  buildResult();
+  switchTab('result');
+});
+document.getElementById('backToCareer').addEventListener('click', () => switchTab('career'));
+
+// ====== ИТОГ ======
+function buildResult() {
+  const box = document.getElementById('resultContent');
+  const chain = state.slots.map((id, i) => {
+    const s = STAGES.find(x => x.id === id);
+    return `<div style="margin:6px 0;"><b>${i+1}. ${s.icon} ${s.title}</b> — ${s.desc}</div>`;
+  }).join('');
+
+  const roles = [...state.roles].map(id => ROLES.find(r => r.id === id).name);
+  const rolesText = roles.length ? roles.join(', ') : '<i>роли не выбраны</i>';
+
+  const ms = [3,6,12].map(h => {
+    const items = MILESTONES[h].filter((_, i) => state.milestones[h+'-'+i]);
+    const custom = state.customs[h] ? `<div>• ${state.customs[h]}</div>` : '';
+    return `<div style="margin:8px 0;"><b>${h} мес:</b>${items.map(t => `<div>• ${t}</div>`).join('')}${custom}</div>`;
+  }).join('');
+
+  box.innerHTML = `
+    <div class="summary-box">
+      <div style="font-size:1rem; font-weight:600; margin-bottom:8px;">🔗 Твоя цепочка ЖЦ</div>
+      ${chain}
+      <div style="margin-top:10px;"><b>👥 Роли в цикле:</b> ${rolesText}</div>
+      <div style="margin-top:6px;"><b>🔁 Точки передачи:</b> ${state.handoff || '<i>не описаны</i>'}</div>
+    </div>
+    <div class="summary-box" style="background:#23233a; border-left-color:#6c6cff;">
+      <div style="font-size:1rem; font-weight:600; margin-bottom:8px; color:#6c6cff;">🗺️ Карта развития</div>
+      ${ms}
+      <div style="margin-top:8px;"><b>🎯 Ближе всего:</b> ${state.roleWhy || '<i>не указано</i>'}</div>
+    </div>
+  `;
+}
+
+// ====== СКАЧАТЬ ======
+document.getElementById('download').addEventListener('click', () => {
+  const chain = state.slots.map((id, i) => `${i+1}. ${STAGES.find(x=>x.id===id).title}`).join(' → ');
+  const roles = [...state.roles].map(id => ROLES.find(r=>r.id===id).name).join(', ');
+  const ms = [3,6,12].map(h => {
+    const items = MILESTONES[h].filter((_, i) => state.milestones[h+'-'+i]);
+    const custom = state.customs[h] ? [state.customs[h]] : [];
+    return `\n[${h} мес]\n` + [...items, ...custom].map(t => ' • ' + t).join('\n');
+  }).join('\n');
+
+  const text = `СХЕМА ЖИЗНЕННОГО ЦИКЛА\n${chain}\n\nРОЛИ: ${roles}\n\nТОЧКИ ПЕРЕДАЧИ:\n${state.handoff}\n\nКАРТА РАЗВИТИЯ\n${ms}\n\nБЛИЖЕ ВСЕГО: ${state.roleWhy}`;
+
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-product-lifecycle.txt';
+  a.click();
+});
+
+// ====== СБРОС ======
+document.getElementById('reset').addEventListener('click', () => {
+  state.slots = Array(STAGES.length).fill(null);
+  state.roles.clear();
+  state.handoff = '';
+  state.milestones = {};
+  state.customs = {3:'',6:'',12:''};
+  state.roleWhy = '';
+  document.getElementById('handoffText').value = '';
+  document.getElementById('roleWhy').value = '';
+  ['custom3','custom6','custom12'].forEach(id => document.getElementById(id).value = '');
+  renderChain(); renderRoles(); renderMilestones();
+  switchTab('cycle');
+});
+
+// ====== СТАРТ ======
+renderLib();
+renderChain();
+renderRoles();
+renderMilestones();
+</script>
+</body>
+</html>
